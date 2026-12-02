@@ -1,0 +1,71 @@
+# Codebase Cartographer Wiki
+
+[![CI](https://github.com/mahinigam/codebase-cartographer/actions/workflows/ci.yml/badge.svg)](https://github.com/mahinigam/codebase-cartographer/actions/workflows/ci.yml)
+![Stack](https://img.shields.io/badge/Stack-Next.js%2016%20%7C%20FastAPI%20%7C%20Rust%20%7C%20Neo4j%205-black?style=flat-square)
+![License](https://img.shields.io/github/license/mahinigam/codebase-cartographer?style=flat-square)
+
+> **Structural forensics and code-intelligence infrastructure.**  
+> Evidence-first repository mapping: deterministic Rust static analysis + Neo4j graph traversal + Two-Tier AI enrichment.
+
+---
+
+## System Topology
+
+```mermaid
+flowchart TB
+    subgraph Client["Frontend · Next.js 16 + React 19"]
+        direction LR
+        RE["RepositoryExplorer\n& RiskHotspots"]
+        GP["GraphPanel\n(ReactFlow + Dagre)"]
+        INS["Inspector & ImpactPanel\n& NodeDetailDrawer"]
+        ASK["AskPanel &\nCommandPalette (Cmd+K)"]
+    end
+
+    subgraph API["Backend · FastAPI (Python 3.11+)"]
+        direction LR
+        R["12 /api Routes\n(Auth + Rate Limiter)"]
+        ORC["Orchestration &\nAnalysis Service"]
+        JEV["JevClient\n(10 TypeSafe Bonds)"]
+        LLM["LLMClient\n(Gemini -> Ollama -> Fallback)"]
+    end
+
+    subgraph Core["Native Core · Rust (PyO3 + Rayon)"]
+        direction LR
+        DISC["discovery.rs\n(ignore + symlink guard)"]
+        PARSE["python_parser.rs &\njs_parser.rs (Tree-sitter)"]
+        GIT["git_history.rs\n(git2 · 500 commits)"]
+        RES["resolver.rs & scanner.rs\n(Imports + Risk Score)"]
+    end
+
+    subgraph Graph["Persistence · Neo4j 5"]
+        direction LR
+        KG[("Property Graph\nRepository · File · Symbol\nExternalDependency")]
+        VEC[("Vector Index\nsummary_embedding\n(Cosine · 768d)")]
+    end
+
+    Client -->|"REST /api/*"| R
+    R --> ORC
+    ORC -->|"GIL released"| Core
+    DISC --> PARSE --> RES
+    GIT --> RES
+    ORC --> JEV
+    ORC --> LLM
+    ORC --> Graph
+```
+
+---
+
+## Wiki Atlas
+
+| Page | Focus | Key Visuals |
+|---|---|---|
+| **[Architecture Atlas](Architecture-Atlas)** | Three-tier runtime, frontend component tree, Rust PyO3 bridge, Neo4j schema & indexes | Component Hierarchy, Neo4j `erDiagram` |
+| **[Scan & Risk Pipeline](Scan-and-Risk-Pipeline)** | Stat/hash incremental cache, Tree-sitter + `git2` extraction, deterministic + semantic risk formula | Scan Pipeline `flowchart LR`, Risk Weighting |
+| **[Two-Tier AI & Query Routing](Two-Tier-AI-and-Query-Routing)** | Jev 10-bond decision engine vs. Gemini/Ollama generative cascade, `/api/query`, `/api/impact`, `/api/summaries` | Query & Impact `sequenceDiagram`, 10-Bond Matrix |
+| **[Security & Deployment Topology](Security-and-Deployment-Topology)** | Loopback-first Docker Compose, trust boundaries, auth/rate-limit/allowlist controls, 12 `/api` endpoints | Network Boundary `flowchart LR`, API Table |
+| **[Testing & CI Pipeline](Testing-and-CI-Pipeline)** | `check.sh` local gate, disposable Neo4j integration, Playwright E2E, GitHub Actions jobs | CI & Test Tier `flowchart TD` |
+
+---
+
+> [!TIP]
+> Looking for environment setup, Quick Start, or full configuration tables? See the main repository [README](https://github.com/mahinigam/codebase-cartographer/blob/main/README.md) and [`docs/`](https://github.com/mahinigam/codebase-cartographer/tree/main/docs).
