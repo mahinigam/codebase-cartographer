@@ -16,6 +16,7 @@ LIVE_PROVIDER_SMOKE_SCRIPT = REPO_ROOT / "scripts" / "test-live-provider-smoke.s
 CHECK_SCRIPT = REPO_ROOT / "check.sh"
 GITIGNORE = REPO_ROOT / ".gitignore"
 README = REPO_ROOT / "README.md"
+DEV_TESTING_DOC = REPO_ROOT / "docs" / "development-and-testing.md"
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
 
@@ -154,7 +155,8 @@ def test_parallel_coverage_files_are_ignored() -> None:
 
 
 def test_readme_documents_test_tiers() -> None:
-    readme = README.read_text().lower()
+    assert "docs/development-and-testing.md" in README.read_text()
+    testing_doc = DEV_TESTING_DOC.read_text().lower()
     for command in (
         "bash ./check.sh",
         "./scripts/test-integration.sh",
@@ -162,13 +164,13 @@ def test_readme_documents_test_tiers() -> None:
         "uv run playwright install chromium",
         "./scripts/test-live-provider-smoke.sh",
     ):
-        assert command in readme
-    assert "opt-in" in readme
-    assert "providers are mocked" in readme
-    assert "three independent jobs" in readme
+        assert command in testing_doc
+    assert "opt-in" in testing_doc
+    assert "providers are mocked" in testing_doc
+    assert "three independent jobs" in testing_doc
     for job in ("`check`", "`integration`", "`e2e`"):
-        assert job in readme
-    assert "never runs in ci" in readme
+        assert job in testing_doc
+    assert "never runs in ci" in testing_doc
 
 
 @pytest.mark.parametrize(
