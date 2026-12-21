@@ -4,6 +4,7 @@
   "private": true,
   "description": "Desktop shell tooling for Codebase Cartographer (Tauri v2)",
   "scripts": {
+    "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "desktop:icons": "node scripts/generate-icons.mjs"
