@@ -8,6 +8,9 @@ It combines deterministic static analysis, graph reasoning, structured AI decisi
 
 > **Understand the architecture before you change the code.**
 
+![Codebase Cartographer interactive workspace inspecting pallets/flask](docs/assets/workspace-graph.png)
+*Interactive dependency graph and file inspector running on [`pallets/flask`](https://github.com/pallets/flask) (`src/flask/app.py` selected).*
+
 ---
 
 ## Why Codebase Cartographer?
@@ -92,6 +95,18 @@ Investigation Layer
 The important design decision is that **AI is not the foundation of the system**.
 
 The repository is first converted into deterministic structural evidence. AI then enriches, classifies, prioritizes, and explains that evidence.
+
+---
+
+## Screenshots
+
+Captured against a live scan of [`pallets/flask`](https://github.com/pallets/flask) (`83` files, `1,622` symbols, `648` imports, with Jev structured analysis and Gemini summaries enabled).
+
+| View | Description |
+|---|---|
+| ![Impact analysis on src/flask/app.py](docs/assets/impact-analysis.png) | **Impact Analysis** — Traces direct (`6`) and transitive (`100`) dependents with red dashed blast-radius edges, refactor-safety probability (`0.11`), and recommended strategy (`break-into-smaller-changes`). |
+| ![Ask Cartographer Q&A panel](docs/assets/ask-cartographer.png) | **Ask Cartographer** — Answers natural-language architecture questions using graph evidence (matched files, risk scores, symbols, imports, dependents, and external dependencies). |
+| ![Command palette search](docs/assets/command-palette.png) | **Command Palette (`Cmd+K`)** — Fast fuzzy search across indexed files and symbols, with one-key handoff to Ask Cartographer. |
 
 ---
 
