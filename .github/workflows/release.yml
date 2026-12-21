@@ -41,10 +41,10 @@ jobs:
             frontend/package-lock.json
 
       - uses: dtolnay/rust-toolchain@1.94.0
-        if: matrix.target == ""
+        if: matrix.target == ''
 
       - uses: dtolnay/rust-toolchain@1.94.0
-        if: matrix.target != ""
+        if: matrix.target != ''
         with:
           targets: ${{ matrix.target }}
 
