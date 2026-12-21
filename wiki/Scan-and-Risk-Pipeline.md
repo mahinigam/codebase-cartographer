@@ -1,10 +1,12 @@
 # Scan & Risk Pipeline
 
-Every `/api/scan` request produces a deterministic structural graph first, then optionally layers Jev classification and generative summaries on top.
+Every `/api/scan` request in the web stack — and every offline scan in the desktop app — produces a deterministic structural graph first, then optionally layers structured AI classification and generative summaries on top.
+
+The desktop app runs the **same Rust scanner pipeline** (`backend/rust` `cartographer_core` via `cartographer-desktop-core`) and persists results to embedded SQLite instead of Neo4j. Step 9's atomic write is replaced by a SQLite transaction over `repositories`, `files`, `symbols`, `imports`, `external_deps`, `summaries`, and `embeddings`; incremental rescan logic reuses the same stat/hash cache semantics from the local store. Desktop scan progress is streamed to the UI through `scan-progress` Tauri events.
 
 ---
 
-## 1. End-to-End Scan Pipeline
+## 1. End-to-End Scan Pipeline (Web Stack)
 
 ```mermaid
 flowchart LR

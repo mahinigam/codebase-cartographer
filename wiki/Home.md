@@ -2,10 +2,20 @@
 
 [![CI](https://github.com/mahinigam/codebase-cartographer/actions/workflows/ci.yml/badge.svg)](https://github.com/mahinigam/codebase-cartographer/actions/workflows/ci.yml)
 ![Stack](https://img.shields.io/badge/Stack-Next.js%2016%20%7C%20FastAPI%20%7C%20Rust%20%7C%20Neo4j%205-black?style=flat-square)
+![Desktop](https://img.shields.io/badge/Desktop-Tauri%20v2%20%7C%20Rust%20%7C%20SQLite-black?style=flat-square)
 ![License](https://img.shields.io/github/license/mahinigam/codebase-cartographer?style=flat-square)
 
 > **Structural forensics and code-intelligence infrastructure.**  
-> Evidence-first repository mapping: deterministic Rust static analysis + Neo4j graph traversal + Two-Tier AI enrichment.
+> Evidence-first repository mapping: deterministic Rust static analysis + graph traversal + Two-Tier AI enrichment — available as a web stack and as a standalone desktop app.
+
+## Two Runtimes
+
+| Runtime | Frontend | Orchestration | Graph Store | Install |
+|---|---|---|---|---|
+| **Web stack** | Next.js 16 → FastAPI | Python + PyO3 Rust extension | Neo4j 5 | Docker Compose (below) |
+| **Desktop app** | Tauri v2 + static Next.js export | Pure-Rust `cartographer-desktop-core` | Embedded SQLite | macOS DMG · Windows installer · Linux AppImage |
+
+The desktop app requires **no Docker, Neo4j, Python, or Node.js**, works fully offline (scanning, risk scoring, graph, search, impact), and stores API keys in the OS keychain. See [`docs/desktop.md`](https://github.com/mahinigam/codebase-cartographer/blob/main/docs/desktop.md).
 
 ---
 
@@ -59,11 +69,11 @@ flowchart TB
 
 | Page | Focus | Key Visuals |
 |---|---|---|
-| **[Architecture Atlas](Architecture-Atlas)** | Three-tier runtime, frontend component tree, Rust PyO3 bridge, Neo4j schema & indexes | Component Hierarchy, Neo4j `erDiagram` |
+| **[Architecture Atlas](Architecture-Atlas)** | Web + desktop runtimes, frontend component tree, Rust core bridge, Neo4j schema & SQLite tables | Component Hierarchy, Neo4j `erDiagram`, Desktop Topology |
 | **[Scan & Risk Pipeline](Scan-and-Risk-Pipeline)** | Stat/hash incremental cache, Tree-sitter + `git2` extraction, deterministic + semantic risk formula | Scan Pipeline `flowchart LR`, Risk Weighting |
-| **[Two-Tier AI & Query Routing](Two-Tier-AI-and-Query-Routing)** | Jev 10-bond decision engine vs. Gemini/Ollama generative cascade, `/api/query`, `/api/impact`, `/api/summaries` | Query & Impact `sequenceDiagram`, 10-Bond Matrix |
-| **[Security & Deployment Topology](Security-and-Deployment-Topology)** | Loopback-first Docker Compose, trust boundaries, auth/rate-limit/allowlist controls, 12 `/api` endpoints | Network Boundary `flowchart LR`, API Table |
-| **[Testing & CI Pipeline](Testing-and-CI-Pipeline)** | `check.sh` local gate, disposable Neo4j integration, Playwright E2E, GitHub Actions jobs | CI & Test Tier `flowchart TD` |
+| **[Two-Tier AI & Query Routing](Two-Tier-AI-and-Query-Routing)** | Jev 10-bond decision engine, Gemini Decision alternative, Gemini/Ollama cascade, `/api/query`, `/api/impact`, `/api/summaries` | Query & Impact `sequenceDiagram`, 10-Bond Matrix |
+| **[Security & Deployment Topology](Security-and-Deployment-Topology)** | Loopback-first Docker Compose, desktop CSP/keychain model, auth/rate-limit/allowlist controls, 12 `/api` endpoints | Network Boundary `flowchart LR`, API Table |
+| **[Testing & CI Pipeline](Testing-and-CI-Pipeline)** | `check.sh` local gate, disposable Neo4j integration, Playwright E2E, desktop static-export smoke, GitHub Actions jobs | CI & Test Tier `flowchart TD` |
 
 ---
 

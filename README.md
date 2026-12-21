@@ -110,7 +110,11 @@ Captured against a live scan of [`pallets/flask`](https://github.com/pallets/fla
 
 ---
 
-## Quick Start
+## Quick Start (Web Stack)
+
+> **Want the standalone desktop app?** Pre-built installers for macOS, Windows,
+> and Linux require **no Docker, Neo4j, Python, or Node.js** — jump to
+> [Desktop App (Standalone)](#desktop-app-standalone).
 
 ### Prerequisites
 
@@ -235,12 +239,15 @@ locations, security model, development workflow, and release details.
 | [Development & Testing](docs/development-and-testing.md) | `check.sh` local gate, Neo4j integration tests, Playwright browser E2E, GitHub Actions CI jobs, and optional live-provider smoke tests |
 | [Design Philosophy, Scope & Limitations](docs/design-philosophy.md) | Core engineering principles, intentional scope boundaries, and why the layered architecture is designed this way |
 
+The synced GitHub wiki pages live under [`wiki/`](wiki/Home.md) and cover the same architecture, scan/risk pipeline, AI routing, security topology, and testing pipeline in wiki format.
+
 Key implementation entry points:
 
 - [`backend/app/indexing/scanner.py`](backend/app/indexing/scanner.py)
 - [`backend/app/services/neo4j_store.py`](backend/app/services/neo4j_store.py)
 - [`backend/app/services/jev_client.py`](backend/app/services/jev_client.py)
 - [`backend/app/services/analysis.py`](backend/app/services/analysis.py)
+- [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs) and [`src-tauri/crates/cartographer-desktop-core/`](src-tauri/crates/cartographer-desktop-core/) (desktop app)
 
 ---
 

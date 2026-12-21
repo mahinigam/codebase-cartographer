@@ -1,8 +1,8 @@
 # Security, Deployment & API Surface
 
-This guide covers Cartographer's local-first security model, production hardening checklist, Docker Compose topology, and REST API endpoints.
+This guide covers Cartographer's local-first security model, production hardening checklist, Docker Compose topology, REST API endpoints, and the standalone desktop app's security model.
 
-For environment variable defaults and detailed security behavior, see [Architecture](architecture.md#api-security-model).
+For environment variable defaults and detailed security behavior, see [Architecture](architecture.md#api-security-model). For desktop installation, keychain storage, and release details, see [Desktop App](desktop.md).
 
 ---
 
@@ -69,6 +69,19 @@ CORS_ORIGINS=https://your-frontend-origin
 With `HOST_BIND=127.0.0.1` (the default), `API_TOKEN` can stay empty for single-user local use — nothing is reachable off-machine.
 
 Jev's third-party call volume per fan-out is additionally bounded by `JEV_MAX_CALLS_PER_SCAN` (≤ 0 = unlimited, the default; see [Two-Tier AI Architecture](analysis-and-ai.md#two-tier-ai-architecture)).
+
+---
+
+## Desktop App Security Model
+
+The standalone desktop app (Tauri v2) has no server, API token, CORS surface, or rate limiter; all data stays in the local application-data directory:
+
+- **Strict CSP and no webview network**: the Tauri window loads only bundled static assets and IPC. External model requests (Gemini, Jev, Gemini Decision) are sent from Rust over `reqwest` + `rustls`; the webview cannot make external requests.
+- **Keychain-only secrets**: Gemini and TypeSafe API keys are stored in the OS keychain (`codebase-cartographer` service). If the Linux Secret Service is unavailable, keys live in memory for the current session only and Settings displays a visible "not persisted" warning. There is no plaintext key-file fallback, and settings responses return presence flags only.
+- **No secrets in the bundle**: the desktop build clears `NEXT_PUBLIC_API_BASE`, `NEXT_PUBLIC_API_TOKEN`, and `NEXT_PUBLIC_DEFAULT_REPO` before static export, and `.env` is never copied into the app.
+- **Minimal Tauri permissions**: capabilities allow only `core:default`, `dialog:default`, and `opener:default` — no filesystem or shell plugin. All IO happens in Rust, and path containment is checked before reading file contents for summaries.
+- **Local-only deletion**: removing a repository from the index deletes only its rows from `cartographer.db`; files on disk are never touched, and the UI requires confirmation first.
+- **Settings**: non-secret configuration lives in `settings.json` in the app-data directory (`~/Library/Application Support/com.codebasecartographer.desktop/` on macOS).
 
 ---
 

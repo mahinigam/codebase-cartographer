@@ -74,7 +74,7 @@ Static analysis provides facts.
 
 Git provides historical context.
 
-Neo4j provides relationships.
+Neo4j (web stack) or embedded SQLite (desktop app) provides relationships.
 
 Structured AI provides classification and probabilistic decisions.
 
@@ -83,3 +83,9 @@ Vector search provides semantic retrieval.
 Generative AI provides explanations.
 
 The interface turns all of that into something an engineer can actually investigate.
+
+---
+
+## Same Principles, Two Runtimes
+
+The same principles shape both delivery modes. The web stack keeps a Python/FastAPI orchestration layer over Neo4j. The standalone desktop app packages the same native Rust scanner, the same React workspace (static-exported), and an embedded SQLite graph store in a single Tauri binary with no Docker, Neo4j, Python, or Node runtime. All core investigation workflows — scanning, risk scoring, graph exploration, search, and impact analysis — remain available offline; AI remains strictly optional in both runtimes. See [Desktop App](desktop.md).

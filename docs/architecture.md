@@ -1,6 +1,13 @@
 # Architecture
 
-Codebase Cartographer is a three-tier application (Next.js frontend → FastAPI backend → Neo4j graph database) for structural forensics on source repositories. Python coordinates the API and services; a native Rust extension performs file discovery, parsing, Git history analysis, import resolution, and deterministic risk scoring. Jev and configurable Gemini/Ollama providers enrich that deterministic graph.
+Codebase Cartographer is a three-tier application (Next.js frontend → FastAPI backend → Neo4j graph database) for structural forensics on source repositories, and also ships as a standalone Tauri v2 desktop app (static Next.js export → Tauri IPC → embedded Rust core + SQLite). Python coordinates the API and services; a native Rust extension performs file discovery, parsing, Git history analysis, import resolution, and deterministic risk scoring. Jev and configurable Gemini/Ollama providers enrich that deterministic graph.
+
+| Runtime | Frontend | Orchestration | AI | Graph store |
+|---|---|---|---|---|
+| **Web stack** | Next.js 16 → FastAPI (Python) | Python + PyO3 bridge | Python clients (Jev, Gemini/Ollama) | Neo4j 5 |
+| **Desktop app** | Tauri v2 webview loading a static Next.js export | Pure-Rust `cartographer-desktop-core` | Rust clients (Jev, Gemini, Gemini Decision, Ollama) | Embedded SQLite |
+
+Most of this guide documents the web stack. For the desktop runtime, see [Desktop Application Architecture](#desktop-application-architecture) below and the [Desktop App guide](desktop.md).
 
 ---
 
@@ -69,6 +76,21 @@ The root `docker-compose.yml` runs the frontend, backend, and Neo4j as separate 
 | Neo4j Bolt | `7687` | Loopback only |
 
 Within Compose, the backend connects to Neo4j at `bolt://neo4j:7687` and scans the repository mounted read-only at `/workspace`. Neo4j and backend health checks gate dependent service startup. Set `HOST_BIND=0.0.0.0` only when intentionally exposing the frontend/backend beyond the host; set a strong `API_TOKEN` and restrict `CORS_ORIGINS` before doing so. The backend image builds the native Rust extension into a wheel and installs that wheel in the runtime image.
+
+---
+
+## Desktop Application Architecture
+
+The standalone desktop app ([Desktop App guide](desktop.md)) removes Docker, FastAPI, and Neo4j from the end-user requirement:
+
+- **Tauri shell**: `src-tauri/src/lib.rs` registers the IPC commands (`scan_repo`, `get_repositories`, `delete_repository`, `get_files`, `get_overview`, `get_graph`, `search_files`, `get_file_detail`, `analyze_impact`, `ask_question`, `generate_summaries`, `get_settings`, `save_settings`, `test_connection`, `pick_folder`, `reveal_in_folder`) and emits `scan-progress` events while a scan runs.
+- **Pure-Rust core crate**: `src-tauri/crates/cartographer-desktop-core/` depends on the shared `cartographer_core` scanner (`backend/rust`) with PyO3 behind an opt-in `python` Cargo feature. It needs no Tauri/WebKit to build or test.
+- **SQLite store**: `store/` persists the same logical graph in `cartographer.db` — `repositories`, `files`, `symbols`, `imports`, `external_deps`, `summaries`, and `embeddings` tables. Overview metrics, graph slices with clusters, search ranking, recursive-CTE impact traversal, risk components, deletion, and repository limits mirror the Python/Neo4j contracts.
+- **AI services**: `ai/` implements Gemini, Jev, and Gemini Decision clients over `reqwest`/`rustls`, plus `test_connection`; `enrichment.rs` orchestrates all ten decision bonds; `analysis/` provides deterministic offline Ask and impact explanations when no provider is configured.
+- **Settings and secrets**: `settings.rs` writes non-secret configuration to `settings.json`; API keys are stored in the OS keychain, with a session-only fallback and visible warning when the Linux Secret Service is unavailable.
+- **Dual-transport frontend**: `frontend/src/lib/api.ts` keeps HTTP requests for the web stack and dispatches to Tauri commands when `isDesktop()` detects the Tauri runtime. The bundle embeds a static Next.js export built with `CARTOGRAPHER_DESKTOP=1`.
+
+The desktop SQLite schema mirrors the Neo4j model below (repository → files → symbols/imports/external dependencies/summaries). Installation, defaults, data locations, IPC/event contracts, and release workflow are documented in [Desktop App](desktop.md).
 
 ---
 
@@ -325,7 +347,7 @@ All workspace state is managed locally in `CartographerApp` via React hooks — 
 The typed API client (`api.ts`) provides:
 
 - Typed interfaces for all API responses (`GraphData`, `FileDetail`, `Overview`, `AskResponse`, etc.).
-- A private `request()` function that prepends `NEXT_PUBLIC_API_BASE`, attaches the optional `NEXT_PUBLIC_API_TOKEN` header, and handles errors.
+- A private `request()` function that prepends `NEXT_PUBLIC_API_BASE`, attaches the optional `NEXT_PUBLIC_API_TOKEN` header in web mode, and handles errors. In desktop mode (`transport.ts`), the same exported functions dispatch to Tauri commands and AI provider HTTP calls leave from Rust rather than the webview.
 - Helper functions for query string construction (`withRepoPath`, `withQuery`).
 
 ---
@@ -365,6 +387,8 @@ All routes are prefixed with `/api`. The health route is always token-free; othe
 ## Configuration Reference
 
 Backend configuration is managed via Pydantic Settings, loaded from `.env` files with environment variable overrides. The frontend also reads `NEXT_PUBLIC_API_BASE` and optional `NEXT_PUBLIC_API_TOKEN`; these are browser-facing settings, not backend Pydantic settings. `NEXT_PUBLIC_API_TOKEN` is included in client-side code and must not be treated as a secret.
+
+The desktop app does not read `.env`. It stores its own settings in the OS application-data directory and uses different AI defaults: `gemini-3.5-flash-lite`, `gemini-embedding-001` (768 dimensions), `gemini-decision-2` for the Gemini Decision API, and `JEV_MAX_CALLS_PER_SCAN=500`; see [Desktop App](desktop.md#defaults).
 
 | Variable | Default | Description |
 |---|---|---|

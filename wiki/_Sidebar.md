@@ -18,3 +18,4 @@
 - [`docs/security-and-deployment.md`](https://github.com/mahinigam/codebase-cartographer/blob/main/docs/security-and-deployment.md)
 - [`docs/development-and-testing.md`](https://github.com/mahinigam/codebase-cartographer/blob/main/docs/development-and-testing.md)
 - [`docs/design-philosophy.md`](https://github.com/mahinigam/codebase-cartographer/blob/main/docs/design-philosophy.md)
+- [`docs/desktop.md`](https://github.com/mahinigam/codebase-cartographer/blob/main/docs/desktop.md)

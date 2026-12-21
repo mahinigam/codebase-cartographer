@@ -1,6 +1,6 @@
 # Two-Tier AI & Query Routing
 
-Cartographer separates **structured classification/routing** (**System One: TypeSafe Jev**) from **natural-language synthesis** (**System Two: Gemini / Ollama**). AI is strictly an enhancement layer — every core workflow degrades gracefully to deterministic graph results.
+Cartographer separates **structured classification/routing** (**System One: TypeSafe Jev or, in the desktop app, the Gemini Decision API**) from **natural-language synthesis** (**System Two: Gemini / Ollama**). AI is strictly an enhancement layer — every core workflow degrades gracefully to deterministic graph results. In the desktop app, with no AI key configured, Ask Cartographer and impact analysis return deterministic Markdown answers assembled from graph evidence.
 
 ---
 
@@ -20,6 +20,21 @@ All 10 bonds in [`jev_client.py`](https://github.com/mahinigam/codebase-cartogra
 | 8 | `detect_framework` | Scan | Framework + architectural layer |
 | 9 | `should_resummarize` | `/api/summaries` | Staleness check (`needs_resummarize < 0.4` skipped) |
 | 10 | `detect_dead_code` | Scan (`fan_in == 0`) | Likely dead-code flag (`is_dead_code_probability > 0.65`) |
+
+---
+
+## Desktop Decision Providers & Defaults
+
+The desktop app implements all 10 decision bonds in pure Rust and lets you choose the structured decision backend in **Settings**:
+
+| Provider setting | Behavior |
+|---|---|
+| `auto` (default) | Jev when a TypeSafe key exists and Jev is enabled; otherwise Gemini Decision when a Gemini key exists; otherwise disabled |
+| `jev` | TypeSafe Jev only |
+| `gemini_decision` | Gemini Decision API (`POST https://generativelanguage.googleapis.com/v1beta/decisions`, `x-goog-api-key` header) instead of Jev |
+| `none` | Disabled (deterministic heuristics only) |
+
+Desktop defaults differ from the Python backend: `gemini-3.5-flash-lite`, `gemini-embedding-001` (768 dimensions), `gemini-decision-2` (or `gemini-decision-1`), and `jev_max_calls_per_scan=500`. See [`docs/desktop.md`](https://github.com/mahinigam/codebase-cartographer/blob/main/docs/desktop.md#ai-configuration).
 
 ---
 

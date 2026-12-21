@@ -1,6 +1,8 @@
 # Analysis, Risk Engine & AI
 
-This guide explains how Codebase Cartographer indexes repositories, resolves dependencies, scores structural risk, persists the Neo4j knowledge graph, and layers Two-Tier AI on top of deterministic evidence.
+This guide explains how Codebase Cartographer indexes repositories, resolves dependencies, scores structural risk, persists the knowledge graph, and layers Two-Tier AI on top of deterministic evidence.
+
+The web stack persists to Neo4j, while the standalone desktop app runs the same Rust scanner and AI pipeline against embedded SQLite (`cartographer.db`) with no Docker, Neo4j, Python, or Node runtime; see [Desktop App](desktop.md). This guide notes desktop differences where they exist.
 
 For the low-level pipeline sequence, Neo4j indexes, and configuration reference, see [Architecture](architecture.md).
 
@@ -25,7 +27,7 @@ The graph captures:
 - Git history signals
 - AI-derived architectural metadata
 
-The graph is persisted in Neo4j and can be queried independently of the generative AI layer.
+The graph is persisted in Neo4j (web stack) or embedded SQLite (desktop app) and can be queried independently of the generative AI layer.
 
 ---
 
@@ -170,6 +172,8 @@ The current integration covers ten analysis bonds.
 
 This is useful because many repository-analysis tasks do **not** require a generative model.
 
+On the desktop app, if Gemini is not configured or a full offline workflow is desired, the same deterministic behavior is preserved: impact analysis produces a Markdown explanation built from graph evidence, and Ask Cartographer assembles an evidence-based answer from matched files, symbols, risk components, imports, and dependents rather than generating prose. Settings also exposes LLM provider choices (`gemini`, `ollama` local, or `off` for offline answers only).
+
 For example:
 
 ```text
@@ -188,6 +192,8 @@ can be treated as a probability/priority decision.
 
 The system does not need to spend a full generative request on every such task.
 
+**Desktop alternative:** the desktop app can route the same ten structured decisions through Jev **or** the Gemini Decision API (`POST /v1beta/decisions`), selected in Settings (`auto`, `jev`, `gemini_decision`, or `none`). Desktop defaults differ from the Python backend: `gemini-decision-2`, `gemini-3.5-flash-lite`, `gemini-embedding-001` (768 dimensions), and a `JEV_MAX_CALLS_PER_SCAN` budget of `500`. See [Desktop App](desktop.md#ai-configuration).
+
 ---
 
 ### System Two — Gemini / Ollama
@@ -202,7 +208,7 @@ The system sends a bounded source snippet to the configured LLM provider and gen
 
 #### Semantic Retrieval
 
-Generated summaries can be embedded and stored in Neo4j's vector index.
+Generated summaries can be embedded and stored in Neo4j's vector index (web) or the desktop SQLite `embeddings` table.
 
 #### Architecture Q&A
 
@@ -246,7 +252,7 @@ This means the structural analysis system can still provide useful repository in
 
 Cartographer does not need to fully re-parse every repository on every scan.
 
-For indexed repositories, the scanner can reuse cached state from Neo4j.
+For indexed repositories, the scanner can reuse cached state from Neo4j (web stack) or SQLite (desktop app).
 
 It compares:
 
@@ -291,7 +297,7 @@ How much architectural attention does it deserve?
 
 ## Knowledge Graph
 
-Neo4j is the persistence layer for the repository model.
+Neo4j is the persistence layer for the web stack; the desktop app persists the same logical graph in embedded SQLite (`repositories`, `files`, `symbols`, `imports`, `external_deps`, `summaries`, `embeddings` tables).
 
 ### Graph Schema
 
@@ -349,7 +355,7 @@ A graph database gives these relationships a native representation instead of re
 
 ## Semantic Retrieval
 
-Generated summaries can be embedded and indexed in Neo4j.
+Generated summaries can be embedded and indexed in Neo4j (web) or the SQLite embeddings table (desktop).
 
 This allows architecture questions to combine two evidence sources:
 

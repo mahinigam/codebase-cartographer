@@ -1,10 +1,45 @@
 # Architecture Atlas
 
-Codebase Cartographer is a three-tier application: **Next.js 16 / React 19** frontend → **FastAPI** Python orchestration + **Rust (`app._native`)** native indexing core → **Neo4j 5** property graph and vector index.
+Codebase Cartographer ships in two runtimes that share the same native Rust scanner and React workspace. The **web stack** is **Next.js 16 / React 19** → **FastAPI** Python orchestration → **Neo4j 5** property graph and vector index. The **standalone desktop app** is **Tauri v2** → pure-Rust `cartographer-desktop-core` → embedded **SQLite** (`cartographer.db`), with no Docker, Neo4j, Python, or Node.js runtime.
 
 ---
 
-## 1. Frontend Component & State Topology
+## Desktop App Runtime (Tauri v2 + Rust + SQLite)
+
+```mermaid
+flowchart LR
+    subgraph App["Tauri v2 App (com.codebasecartographer.desktop)"]
+        UI["Static Next.js export\n(React 19 + ReactFlow)"]
+        IPC["Tauri IPC commands\n(16 commands) + scan-progress events"]
+        CORE["cartographer-desktop-core\n(pure Rust, no Tauri in tests)"]
+        DB[("cartographer.db\nSQLite: repositories, files,\nsymbols, imports, external_deps,\nsummaries, embeddings")]
+        KC[("OS Keychain\nGemini + TypeSafe keys")]
+    end
+
+    subgraph Shared["Shared Rust core (backend/rust)"]
+        SCN["discovery · Tree-sitter parsers\ngit2 history · resolver · risk"]
+    end
+
+    subgraph Net["Rust HTTP clients (reqwest + rustls)"]
+        AI["Gemini · Jev · Gemini Decision · Ollama"]
+    end
+
+    UI -->|"invoke / events"| IPC --> CORE
+    CORE --> SCN
+    CORE --> DB
+    CORE --> KC
+    CORE -->|"x-goog-api-key / Bearer"| AI
+```
+
+- **Frontend transport**: `frontend/src/lib/api.ts` keeps HTTP requests for web mode and dispatches to Tauri commands in desktop mode (`transport.ts`, `isDesktop()` checks `window.__TAURI_INTERNALS__`; detection is deferred until mount to avoid static-export hydration mismatches).
+- **Commands**: `scan_repo`, `get_repositories`, `delete_repository`, `get_files`, `get_overview`, `get_graph`, `search_files`, `get_file_detail`, `analyze_impact`, `ask_question`, `generate_summaries`, `get_settings`, `save_settings`, `test_connection`, `pick_folder`, `reveal_in_folder`. Scan progress is streamed as `scan-progress` `{repoPath, stage, current, total, message}`.
+- **SQLite store**: mirrors the Neo4j model below. Overview/risk math, bounded graph slices with directory clusters, search ranking, recursive-CTE impact traversal (depth 1–6, limit 100), repository cap, and deletion match the Python/Neo4j contracts.
+- **Settings**: `settings.json` holds non-secret config only; keys live in the OS keychain (session-only fallback with visible warning on Linux when Secret Service is unavailable). Desktop AI defaults: `gemini-3.5-flash-lite`, `gemini-embedding-001` (768 dims), `gemini-decision-2`, `jev_max_calls_per_scan=500`.
+- **Offline behavior**: scanning, graph, search, impact, and deterministic Markdown Ask/impact explanations work with no API key. See [`docs/desktop.md`](https://github.com/mahinigam/codebase-cartographer/blob/main/docs/desktop.md).
+
+---
+
+## 1. Web Stack — Frontend Component & State Topology
 
 Workspace state is managed in `CartographerApp` via React hooks (`activeRepoPath`, `selectedFile`, `fileDetail`, `graph`, `files`, `repositories`, `overview`, `impactMode`, `question`/`answer`/`semanticMatches`) and synced across all panels through `selectFile(path, source)`.
 

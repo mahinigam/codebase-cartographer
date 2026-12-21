@@ -2,6 +2,8 @@
 
 This guide covers the interactive investigation UI, architecture Q&A routing, dependency impact analysis, and a typical investigation session.
 
+The same React workspace runs in the browser against the FastAPI backend and inside the standalone Tauri desktop app against the local Rust/SQLite backend. Desktop-specific controls are noted below; see [Desktop App](desktop.md) for installation and AI setup.
+
 ---
 
 ## Interactive Investigation Workspace
@@ -16,8 +18,12 @@ Browse:
 - files
 - architecture views
 - risk hotspots
-- previously scanned repositories, with the last active repository restored in the browser
+- previously scanned repositories, with the last active repository restored in browser local storage (web) or selected from the local SQLite index (desktop)
 - scan a repository with optional summary generation, or incrementally rescan an existing one
+- in the desktop app: **Browse for folder**, drag a folder onto the window (with a drop overlay), and follow a streamed scan-progress bar through validation, Git history mining, discovery, parsing, and enrichment
+- in the desktop app: **Reveal in folder** for an indexed repository, and **Remove repository from local index** behind a confirmation dialog
+
+If the remembered desktop repository is no longer present in the local index, the app clears the stale selection and shows a notice instead of leaving a broken workspace.
 
 ### Graph Canvas
 
@@ -58,9 +64,13 @@ Selecting a file opens detailed evidence including:
 - file and symbol search within the selected repository
 - architecture questions, with keyboard navigation through results
 
+`Cmd+,` / `Ctrl+,` opens Settings in the desktop app (also reachable from the gear icon), and `Esc` closes modals and the command palette.
+
 ### Ask Cartographer
 
 Natural-language queries return Markdown responses with graph and semantic-summary evidence. Semantic matches can be opened in the inspector to continue investigating the repository.
+
+When no AI provider is configured (or when AI is off in Settings), the desktop app still answers from matched graph evidence with a deterministic Markdown response and shows an offline hint in the empty state.
 
 ---
 
@@ -105,6 +115,8 @@ Given a target file, Cartographer can determine:
 - structural blast radius
 
 The system then applies the refactor-safety decision layer and can generate a human-readable explanation.
+
+In the desktop app, when no AI provider is configured, impact analysis still returns direct and transitive dependents, blast-radius metrics, and a deterministic Markdown explanation assembled from the graph evidence instead of prose from a model.
 
 Conceptually:
 
