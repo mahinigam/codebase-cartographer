@@ -6,7 +6,7 @@ build-backend = "maturin"
 manifest-path = "rust/Cargo.toml"
 module-name = "app._native"
 python-source = "."
-features = ["extension-module"]
+features = ["python", "extension-module"]
 
 [project]
 name = "codebase-cartographer-backend"

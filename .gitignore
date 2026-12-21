@@ -60,3 +60,7 @@ target/
 wheels/
 *.so
 *.pyd
+
+# Desktop static export and Tauri build artifacts
+frontend/out/
+src-tauri/target/

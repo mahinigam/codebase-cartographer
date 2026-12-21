@@ -13,9 +13,17 @@ use std::cell::RefCell;
 use std::fs;
 use std::io::Read;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Instant, UNIX_EPOCH};
 use thiserror::Error;
 use tree_sitter::Parser;
+
+#[derive(Clone, Copy, Debug)]
+pub struct ScanProgress {
+    pub stage: &'static str,
+    pub current: usize,
+    pub total: usize,
+}
 
 #[derive(Error, Debug)]
 pub enum ScanError {
@@ -164,10 +172,36 @@ pub fn scan_repo(
     max_files: usize,
     max_file_bytes: usize,
 ) -> Result<NativeRepoGraph, ScanError> {
+    scan_repo_with_progress(root, previous_files, max_files, max_file_bytes, |_| {})
+}
+
+/// Scan a repository, invoking `progress` at stage boundaries and while parsing.
+///
+/// The callback is called from rayon worker threads, so it must be `Send + Sync`.
+pub fn scan_repo_with_progress<F>(
+    root: &Path,
+    previous_files: &FxHashMap<String, CachedFileInput>,
+    max_files: usize,
+    max_file_bytes: usize,
+    progress: F,
+) -> Result<NativeRepoGraph, ScanError>
+where
+    F: Fn(ScanProgress) + Send + Sync,
+{
     let t0 = Instant::now();
+    progress(ScanProgress {
+        stage: "git_history",
+        current: 0,
+        total: 1,
+    });
     let churn = file_churn(root);
     let t1 = Instant::now();
 
+    progress(ScanProgress {
+        stage: "discovery",
+        current: 0,
+        total: 1,
+    });
     let discovered = discover_source_files(root);
     if max_files > 0 && discovered.len() > max_files {
         return Err(ScanError::RepositoryTooLarge {
@@ -177,6 +211,15 @@ pub fn scan_repo(
     }
     let t2 = Instant::now();
 
+    let total_files = discovered.len();
+    let progress_step = (total_files / 100).max(1);
+    let completed = AtomicUsize::new(0);
+    progress(ScanProgress {
+        stage: "parsing",
+        current: 0,
+        total: total_files,
+    });
+
     thread_local! {
         static TL_PARSER: RefCell<Parser> = RefCell::new(Parser::new());
     }
@@ -184,12 +227,21 @@ pub fn scan_repo(
     let results: Vec<FileResult> = discovered
         .par_iter()
         .map(|item| {
-            TL_PARSER.with(|cell| {
+            let result = TL_PARSER.with(|cell| {
                 let mut parser = cell.borrow_mut();
                 let cached = previous_files.get(&item.rel_path);
                 let churn_entry = churn.get(&item.rel_path);
                 process_one_file(item, cached, churn_entry, max_file_bytes, &mut parser)
-            })
+            });
+            let done = completed.fetch_add(1, Ordering::Relaxed) + 1;
+            if done % progress_step == 0 || done == total_files {
+                progress(ScanProgress {
+                    stage: "parsing",
+                    current: done,
+                    total: total_files,
+                });
+            }
+            result
         })
         .collect();
     let t3 = Instant::now();
@@ -239,6 +291,11 @@ pub fn scan_repo(
         }
     }
 
+    progress(ScanProgress {
+        stage: "resolving",
+        current: 0,
+        total: 1,
+    });
     let t4 = Instant::now();
     resolve_imports(&files, &mut imports);
     score_load_bearing_files(&mut files, &imports);
@@ -261,4 +318,58 @@ pub fn scan_repo(
         imports,
         stats,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    #[test]
+    fn reports_progress_stages_and_final_file_count() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.py"), "def a():\n    return 1\n").unwrap();
+        std::fs::write(dir.path().join("b.ts"), "export const b = 1;\n").unwrap();
+
+        let events: Mutex<Vec<ScanProgress>> = Mutex::new(Vec::new());
+        let graph = scan_repo_with_progress(
+            dir.path(),
+            &FxHashMap::default(),
+            0,
+            2_000_000,
+            |event| events.lock().unwrap().push(event),
+        )
+        .unwrap();
+
+        assert_eq!(graph.files.len(), 2);
+        let events = events.into_inner().unwrap();
+        let stages: Vec<&str> = events.iter().map(|e| e.stage).collect();
+        assert_eq!(stages.first(), Some(&"git_history"));
+        assert!(stages.contains(&"discovery"));
+        assert!(stages.contains(&"resolving"));
+        let parsing: Vec<&ScanProgress> =
+            events.iter().filter(|e| e.stage == "parsing").collect();
+        assert!(parsing.iter().all(|e| e.total == 2));
+        assert_eq!(parsing.last().map(|e| e.current), Some(2));
+    }
+
+    #[test]
+    fn scan_repo_wrapper_matches_progress_scan() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.py"), "def a():\n    return 1\n").unwrap();
+
+        let plain = scan_repo(dir.path(), &FxHashMap::default(), 0, 2_000_000).unwrap();
+        let with_progress = scan_repo_with_progress(
+            dir.path(),
+            &FxHashMap::default(),
+            0,
+            2_000_000,
+            |_| {},
+        )
+        .unwrap();
+
+        assert_eq!(plain.files.len(), with_progress.files.len());
+        assert_eq!(plain.files[0].path, with_progress.files[0].path);
+        assert_eq!(plain.files[0].load_bearing_score, with_progress.files[0].load_bearing_score);
+    }
 }

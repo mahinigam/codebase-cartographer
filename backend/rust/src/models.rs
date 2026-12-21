@@ -1,7 +1,9 @@
+#[cfg(feature = "python")]
 use pyo3::prelude::*;
+use serde::{Deserialize, Serialize};
 
-#[pyclass(get_all)]
-#[derive(Clone, Debug)]
+#[cfg_attr(feature = "python", pyclass(get_all))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct IndexedFile {
     pub path: String,
     pub language: String,
@@ -15,8 +17,8 @@ pub struct IndexedFile {
     pub load_bearing_score: f64,
 }
 
-#[pyclass(get_all)]
-#[derive(Clone, Debug)]
+#[cfg_attr(feature = "python", pyclass(get_all))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct IndexedSymbol {
     pub id: String,
     pub file_path: String,
@@ -28,8 +30,8 @@ pub struct IndexedSymbol {
     pub complexity: usize,
 }
 
-#[pyclass(get_all)]
-#[derive(Clone, Debug)]
+#[cfg_attr(feature = "python", pyclass(get_all))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct IndexedImport {
     pub source_path: String,
     pub target: String,
@@ -37,7 +39,7 @@ pub struct IndexedImport {
     pub line_number: Option<usize>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct CachedFileInput {
     pub path: String,
     pub file: IndexedFile,
@@ -45,8 +47,8 @@ pub struct CachedFileInput {
     pub imports: Vec<IndexedImport>,
 }
 
-#[pyclass(get_all)]
-#[derive(Clone, Debug, Default)]
+#[cfg_attr(feature = "python", pyclass(get_all))]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ScanStats {
     pub git_churn_ms: f64,
     pub discovery_ms: f64,
@@ -58,8 +60,8 @@ pub struct ScanStats {
     pub parsed_files: usize,
 }
 
-#[pyclass(get_all)]
-#[derive(Clone, Debug)]
+#[cfg_attr(feature = "python", pyclass(get_all))]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NativeRepoGraph {
     pub root_path: String,
     pub name: String,
