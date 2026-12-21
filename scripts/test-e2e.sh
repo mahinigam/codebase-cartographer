@@ -47,3 +47,7 @@ fi
 
 cd backend
 CARTOGRAPHER_E2E_URL=http://127.0.0.1:5183 uv run python ../frontend/e2e/critical_paths.py
+
+# Desktop static export smoked in Chromium with mocked Tauri IPC.
+(cd ../frontend && npm run build:desktop)
+uv run python ../frontend/e2e/desktop_static.py

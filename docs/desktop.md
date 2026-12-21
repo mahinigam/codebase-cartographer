@@ -297,6 +297,14 @@ queries, AI provider contracts (including the Gemini Decision API), enrichment,
 analysis offline fallbacks, settings/keychain behavior, and a real offline scan
 of this repository verifying persistence across store reopen.
 
+`frontend/e2e/desktop_static.py` (run by `./scripts/test-e2e.sh`) loads the
+static desktop export in Chromium with mocked Tauri IPC and verifies the
+desktop UX end to end: offline hint, folder browse, drag enter/leave/drop,
+streamed scan progress, workspace transition, reveal in folder, Settings
+connection test and save, command palette shortcut, and confirmed repository
+removal. Tauri detection is deferred until after mount so the static HTML and
+first client render match without hydration errors.
+
 ### CI and releases
 
 - `.github/workflows/ci.yml` has a `desktop` job that installs Linux Tauri

@@ -44,7 +44,12 @@ type Props = {
 };
 
 export default function CartographerApp({ defaultRepoPath }: Props) {
-  const desktop = isDesktop();
+  // Detect Tauri after mount so the static-export HTML and first client render
+  // match; otherwise desktop-only controls cause a hydration mismatch.
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    setDesktop(isDesktop());
+  }, []);
   // Workspace state
   const [repoPath, setRepoPath] = useState(() => {
     try {

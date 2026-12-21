@@ -52,7 +52,7 @@ Install Chromium once, then run the production-build browser suite:
 ./scripts/test-e2e.sh
 ```
 
-Port `5183` must be available. The suite intercepts API requests with controlled fixtures and covers empty/loading states, scan and recovery flows, graph/file/risk inspection, questions and evidence, keyboard focus, and horizontal overflow at mobile, tablet, and desktop viewport sizes. It owns and stops its frontend server. GitHub Actions runs it in the separate `e2e` job and installs Chromium system dependencies.
+Port `5183` must be available. The suite intercepts API requests with controlled fixtures and covers empty/loading states, scan and recovery flows, graph/file/risk inspection, questions and evidence, keyboard focus, and horizontal overflow at mobile, tablet, and desktop viewport sizes. It then builds the desktop static export and runs a desktop-mode smoke test with mocked Tauri IPC, covering offline hints, folder browse, drag-enter/leave/drop, streamed scan progress, reveal-in-folder, Settings test/save, `Ctrl+K`, and confirmed repository removal. It owns and stops its frontend server. GitHub Actions runs it in the separate `e2e` job and installs Chromium system dependencies.
 
 ---
 
