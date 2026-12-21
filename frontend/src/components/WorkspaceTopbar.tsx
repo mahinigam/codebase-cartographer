@@ -1,5 +1,6 @@
 import React from "react";
-import { Home } from "lucide-react";
+import { Home, Settings } from "lucide-react";
+import { ScanProgressEvent } from "../lib/api";
 
 type Props = {
   repoName: string;
@@ -7,9 +8,11 @@ type Props = {
   isScanning?: boolean;
   onOpenCommandPalette: () => void;
   onHome?: () => void;
+  onOpenSettings?: () => void;
+  progress?: ScanProgressEvent | null;
 };
 
-export function WorkspaceTopbar({ repoName, branch, isScanning = false, onOpenCommandPalette, onHome }: Props) {
+export function WorkspaceTopbar({ repoName, branch, isScanning = false, onOpenCommandPalette, onHome, onOpenSettings, progress }: Props) {
   return (
     <header className="workspace-topbar">
       <div className="topbar-left">
@@ -33,10 +36,24 @@ export function WorkspaceTopbar({ repoName, branch, isScanning = false, onOpenCo
       </div>
       
       <div className="topbar-right">
-        <div className={`topbar-status ${isScanning ? "scanning" : ""}`}>
+        <div
+          className={`topbar-status ${isScanning ? "scanning" : ""}`}
+          title={isScanning && progress ? progress.message : undefined}
+        >
           <span className="status-dot" />
-          <span>{isScanning ? "Scanning…" : "Ready"}</span>
+          <span>{isScanning ? (progress?.message || "Scanning…") : "Ready"}</span>
         </div>
+        {onOpenSettings && (
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onOpenSettings}
+            aria-label="Settings"
+            title="Settings (⌘,)"
+          >
+            <Settings size={16} />
+          </button>
+        )}
       </div>
     </header>
   );

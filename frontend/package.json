@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "next dev --port 5173",
     "build": "next build",
+    "build:desktop": "node scripts/build-desktop.mjs",
     "start": "next start --port 5173",
     "test": "vitest run"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.0.0",
+    "@tauri-apps/api": "^2.13.0",
     "lucide-react": "^0.468.0",
     "next": "^16.0.0",
     "react": "^19.0.0",

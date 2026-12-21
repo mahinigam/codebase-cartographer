@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { ChevronRight, ChevronDown, Folder, File as FileIcon, Settings, RefreshCw, Layers, AlertTriangle, Clock } from "lucide-react";
+import { ChevronRight, ChevronDown, Folder, File as FileIcon, Settings, RefreshCw, Layers, AlertTriangle, Clock, FolderOpen, Trash2 } from "lucide-react";
 import { RepositoryInfo } from "../lib/api";
 
 type FileNode = {
@@ -20,6 +20,8 @@ type Props = {
   onRepoChange: (path: string) => void;
   onRescan: () => void;
   onViewChange?: (view: "architecture" | "risk" | "recent") => void;
+  onRevealRepo?: (path: string) => void;
+  onDeleteRepo?: (path: string) => void;
 };
 
 import { RiskHotspots } from "./RiskHotspots";
@@ -32,7 +34,9 @@ export function RepositoryExplorer({
   onSelectFile,
   onRepoChange,
   onRescan,
-  onViewChange
+  onViewChange,
+  onRevealRepo,
+  onDeleteRepo
 }: Props) {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set([""]));
   const [activeView, setActiveView] = useState<"architecture" | "risk">("architecture");
@@ -146,6 +150,26 @@ export function RepositoryExplorer({
           {activeRepo && (
             <button className="rescan-btn" onClick={onRescan} title="Rescan repository" aria-label="Rescan repository">
               <RefreshCw size={13} />
+            </button>
+          )}
+          {activeRepo && onRevealRepo && (
+            <button
+              className="rescan-btn"
+              onClick={() => onRevealRepo(activeRepoPath)}
+              title="Reveal in folder"
+              aria-label="Reveal repository in folder"
+            >
+              <FolderOpen size={13} />
+            </button>
+          )}
+          {activeRepo && onDeleteRepo && (
+            <button
+              className="rescan-btn danger"
+              onClick={() => onDeleteRepo(activeRepoPath)}
+              title="Remove from local index"
+              aria-label="Remove repository from local index"
+            >
+              <Trash2 size={13} />
             </button>
           )}
         </div>

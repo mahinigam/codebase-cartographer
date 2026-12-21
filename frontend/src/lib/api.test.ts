@@ -74,6 +74,14 @@ describe('API Functions', () => {
     expect(res).toEqual({ data: 'mocked' });
   });
 
+  it('deleteRepository sends DELETE with repo_path', async () => {
+    const res = await api.deleteRepository('/repo path');
+    expect(res).toEqual({ data: 'mocked' });
+    const [url, options] = vi.mocked(fetch).mock.calls[0];
+    expect(url).toContain('/api/repositories?repo_path=%2Frepo+path');
+    expect(options?.method).toBe('DELETE');
+  });
+
   it('withQuery ignores undefined and empty string', () => {
     expect(api.withQuery('/path', { a: 1, b: undefined, c: '' })).toBe('/path?a=1');
   });

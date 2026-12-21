@@ -22,6 +22,14 @@ vi.mock('../lib/api', () => {
     analyzeImpact: vi.fn(),
     getFileDetail: vi.fn(),
     generateSummaries: vi.fn(),
+    deleteRepository: vi.fn(),
+    getSettings: vi.fn(),
+    saveSettings: vi.fn(),
+    testAiConnection: vi.fn(),
+    pickFolder: vi.fn(),
+    revealInFolder: vi.fn(),
+    subscribeScanProgress: vi.fn(),
+    subscribeFileDrop: vi.fn(),
   };
 });
 
@@ -54,7 +62,17 @@ vi.mock('../components/EmptyWorkspace', () => ({ EmptyWorkspace: (props: any) =>
 global.ResizeObserver = class ResizeObserver { observe() {} unobserve() {} disconnect() {} };
 
 describe('CartographerApp', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(api.subscribeScanProgress).mockResolvedValue(() => {});
+    vi.mocked(api.subscribeFileDrop).mockResolvedValue(() => {});
+    vi.mocked(api.getSettings).mockResolvedValue({
+      config: {} as any,
+      has_gemini_api_key: false,
+      has_typesafe_api_key: false,
+      keychain_available: true,
+    });
+  });
   it('covers all nested callbacks', async () => {
     vi.mocked(api.getRepositories).mockResolvedValue({ repositories: [{ id: '1', root_path: '/test/repo', last_scanned: '2023-01-01', name: 'repo' }] } as any);
     vi.mocked(api.getOverview).mockResolvedValue({ overview: { files: 10, symbols: 5, avg_score: 0 }, load_bearing: [] } as any);
