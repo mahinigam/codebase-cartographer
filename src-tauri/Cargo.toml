@@ -1,6 +1,6 @@
 [package]
 name = "cartographer-desktop"
-version = "1.0.0"
+version = "1.0.1"
 description = "Codebase Cartographer desktop application"
 authors = ["Codebase Cartographer"]
 edition = "2021"
