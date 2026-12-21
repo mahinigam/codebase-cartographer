@@ -2,9 +2,9 @@
 
 **Structural forensics and code-intelligence infrastructure for understanding software repositories.**
 
-Codebase Cartographer turns a source repository into an **interactive knowledge graph of files, symbols, dependencies, Git history, structural risk, and semantic evidence**.
+Codebase Cartographer turns a source repository into an **interactive knowledge graph of files, symbols, dependencies, Git history, structural risk, and semantic evidence** — shipped as a **standalone native desktop app** for macOS, Windows, and Linux with zero Docker, Neo4j, Python, or Node.js required.
 
-It combines deterministic static analysis, graph reasoning, structured AI decisions, vector retrieval, and generative reasoning into a single investigation workflow.
+It combines deterministic static analysis, graph reasoning, structured AI decisions, vector retrieval, and generative reasoning into a single local-first investigation workflow.
 
 > **Understand the architecture before you change the code.**
 
@@ -74,7 +74,7 @@ Structured AI Analysis (Jev)
     └── Refactor safety
     │
     ▼
-Neo4j Knowledge Graph
+Embedded SQLite Graph (desktop) · Neo4j (web stack)
     │
     ├── Files
     ├── Symbols
@@ -110,11 +110,39 @@ Captured against a live scan of [`pallets/flask`](https://github.com/pallets/fla
 
 ---
 
-## Quick Start (Web Stack)
+## Desktop App (Recommended)
 
-> **Want the standalone desktop app?** Pre-built installers for macOS, Windows,
-> and Linux require **no Docker, Neo4j, Python, or Node.js** — jump to
-> [Desktop App (Standalone)](#desktop-app-standalone).
+Codebase Cartographer runs as a **single native desktop binary** built with **Tauri v2**, a static **Next.js / React 19** frontend, the native **Rust analysis core**, and an embedded **SQLite** graph store — **no Docker, Neo4j, Python, or Node.js runtime required**.
+
+- **100% offline core**: drag and drop a repository folder (or use Open Folder) to scan, explore the dependency graph, inspect symbols, score structural risk, mine Git churn, search with `Cmd+K`, and trace change impact with **no API key**.
+- **Optional AI via OS keychain**: add your own Gemini and/or TypeSafe (Jev) keys in **Settings** (stored securely in macOS Keychain, Windows Credential Manager, or Linux Secret Service). You can also pick the Gemini Decision API instead of Jev, or fall back to local Ollama.
+- **Local-only data**: graphs persist in a local SQLite database inside your app data directory. Removing a repository from the index never touches files on disk.
+
+### Download
+
+Pre-built installers for **macOS** (Apple Silicon & Intel), **Windows**, and **Linux** are published on [GitHub Releases](https://github.com/mahinigam/codebase-cartographer/releases).
+
+### Build from source
+
+Prerequisites:
+
+- Node.js 22+ and npm
+- Rust toolchain (`1.94.0`, pinned in `backend/rust-toolchain.toml`)
+- On Linux: `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev pkg-config`
+
+```bash
+npm ci
+(cd frontend && npm ci)
+npm run desktop:build
+```
+
+For development with hot reload, run `npm run desktop:dev`. See [Desktop App](docs/desktop.md) for full details on AI configuration, data locations, security model, and releases.
+
+---
+
+## Web Stack (Self-Hosted / Docker)
+
+The original FastAPI + Neo4j + Next.js web stack remains available for server or Docker-based workflows.
 
 ### Prerequisites
 
@@ -196,34 +224,6 @@ The stack exposes:
 Neo4j's admin plane is only reachable from the local machine. Set
 `NEO4J_PASSWORD` in `.env` before starting — compose fails fast without it,
 and the same value authenticates the backend to Bolt.
-
----
-
-## Desktop App (Standalone)
-
-A standalone desktop app is available for macOS, Windows, and Linux. It embeds
-the Rust analysis core, the static Next.js frontend, and a local SQLite graph
-store in a single native binary — **no Docker, Neo4j, Python, or Node.js runtime
-required**.
-
-- **Fully offline**: scanning, dependency graph, risk scoring, Git churn,
-  symbols, search, and impact analysis all work without an API key.
-- **Optional AI**: add your own Gemini and/or TypeSafe (Jev) keys in Settings,
-  stored in the OS keychain. You can also select the Gemini Decision API instead
-  of Jev.
-- **Local-only data**: repositories live in a local SQLite database; removing a
-  repository from the index never touches files on disk.
-
-Download installers from GitHub Releases, or build locally:
-
-```bash
-npm ci
-(cd frontend && npm ci)
-npm run desktop:build
-```
-
-See [Desktop App](docs/desktop.md) for installation, AI configuration, data
-locations, security model, development workflow, and release details.
 
 ---
 
