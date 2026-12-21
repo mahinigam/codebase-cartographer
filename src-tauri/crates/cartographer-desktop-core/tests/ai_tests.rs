@@ -594,3 +594,133 @@ async fn noop_decision_provider_is_disabled() {
         .await
         .is_none());
 }
+
+#[tokio::test]
+async fn test_connection_reports_missing_keys_and_invalid_config() {
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        AiConfig::default(),
+        SecretKeys::default(),
+    )
+    .await;
+    assert!(!result.ok);
+    assert!(result.message.contains("No AI providers configured"));
+    assert!(result.models.is_empty());
+
+    let invalid = AiConfig {
+        embedding_dimensions: 0,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        invalid,
+        SecretKeys::new(Some("gem".to_string()), None),
+    )
+    .await;
+    assert!(!result.ok);
+    assert!(result.message.contains("embedding_dimensions"));
+}
+
+#[tokio::test]
+async fn test_connection_verifies_gemini_text_model() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+        .and(header("x-goog-api-key", "gem-key"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "candidates": [{"content": {"parts": [{"text": "OK"}]}}]
+        })))
+        .mount(&server)
+        .await;
+    let config = AiConfig {
+        gemini_base_url: server.uri(),
+        decision_provider: DecisionProviderSetting::None,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        config,
+        SecretKeys::new(Some("gem-key".to_string()), None),
+    )
+    .await;
+    assert!(result.ok, "{}", result.message);
+    assert_eq!(result.models, vec!["gemini-3.5-flash-lite"]);
+    assert!(result.message.contains("Connection successful"));
+}
+
+#[tokio::test]
+async fn test_connection_verifies_jev_decision_model() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/systemone"))
+        .and(header("authorization", "Bearer ts-key"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "answers": {"is_valid": {"type": "noul", "noul": 0.99}}
+        })))
+        .mount(&server)
+        .await;
+    let config = AiConfig {
+        jev_base_url: server.uri(),
+        decision_provider: DecisionProviderSetting::Jev,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        config,
+        SecretKeys::new(None, Some("ts-key".to_string())),
+    )
+    .await;
+    assert!(result.ok, "{}", result.message);
+    assert_eq!(result.models, vec!["jev-latest"]);
+}
+
+#[tokio::test]
+async fn test_connection_verifies_gemini_decision_and_partial_failure() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1beta/decisions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "answers": {"is_valid": {"type": "noul", "noul": 0.99, "confidence": 0.9}}
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+        .respond_with(ResponseTemplate::new(500).set_body_string("down"))
+        .mount(&server)
+        .await;
+    let config = AiConfig {
+        gemini_base_url: server.uri(),
+        decision_provider: DecisionProviderSetting::GeminiDecision,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        config,
+        SecretKeys::new(Some("gem-key".to_string()), None),
+    )
+    .await;
+    assert!(!result.ok);
+    assert!(result.message.contains("Partial connection"));
+    assert_eq!(result.models, vec!["gemini-decision-2"]);
+}
+
+#[tokio::test]
+async fn test_connection_reports_provider_failure() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/systemone"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "error": {"code": "safety"}
+        })))
+        .mount(&server)
+        .await;
+    let config = AiConfig {
+        jev_base_url: server.uri(),
+        decision_provider: DecisionProviderSetting::Jev,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        config,
+        SecretKeys::new(None, Some("ts-key".to_string())),
+    )
+    .await;
+    assert!(!result.ok);
+    assert!(result.message.contains("Jev decision model failed"));
+    assert!(result.models.is_empty());
+}

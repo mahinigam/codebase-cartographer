@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#121b2a"/>
+      <stop offset="0.55" stop-color="#0d1420"/>
+      <stop offset="1" stop-color="#1b2536"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbe7a1"/>
+      <stop offset="0.45" stop-color="#e2b95f"/>
+      <stop offset="1" stop-color="#a8742a"/>
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7dd8f"/>
+      <stop offset="1" stop-color="#c9963f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#f3cf7a" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#f3cf7a" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip">
+      <rect x="32" y="32" width="960" height="960" rx="212"/>
+    </clipPath>
+  </defs>
+
+  <rect x="32" y="32" width="960" height="960" rx="212" fill="url(#bg)"/>
+  <rect x="32" y="32" width="960" height="960" rx="212" fill="url(#glow)"/>
+
+  <g clip-path="url(#clip)" fill="none" stroke="#e2b95f" stroke-linecap="round">
+    <path d="M-60 760 C 140 640, 220 780, 420 700 S 760 560, 1090 690" stroke-opacity="0.13" stroke-width="5"/>
+    <path d="M-80 820 C 150 700, 250 850, 450 770 S 780 630, 1100 760" stroke-opacity="0.10" stroke-width="5"/>
+    <path d="M-100 880 C 160 760, 270 910, 470 830 S 800 700, 1110 830" stroke-opacity="0.07" stroke-width="5"/>
+    <path d="M-70 700 C 130 580, 210 720, 410 640 S 750 500, 1080 630" stroke-opacity="0.10" stroke-width="5"/>
+    <path d="M60 140 C 220 210, 260 130, 420 190 S 700 280, 960 190" stroke-opacity="0.09" stroke-width="5"/>
+    <path d="M80 90 C 240 160, 280 80, 440 140 S 720 230, 990 130" stroke-opacity="0.06" stroke-width="5"/>
+  </g>
+
+  <rect x="54" y="54" width="916" height="916" rx="194" fill="none" stroke="url(#gold)" stroke-opacity="0.35" stroke-width="5"/>
+
+  <g transform="translate(512 500)">
+    <circle r="286" fill="none" stroke="#e2b95f" stroke-opacity="0.45" stroke-width="6"/>
+    <circle r="252" fill="none" stroke="#e2b95f" stroke-opacity="0.18" stroke-width="4"/>
+    <g stroke="#e2b95f" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round">
+      <line x1="0" y1="-286" x2="0" y2="-266"/>
+      <line x1="0" y1="286" x2="0" y2="266"/>
+      <line x1="-286" y1="0" x2="-266" y2="0"/>
+      <line x1="286" y1="0" x2="266" y2="0"/>
+      <line x1="202" y1="-202" x2="188" y2="-188"/>
+      <line x1="-202" y1="-202" x2="-188" y2="-188"/>
+      <line x1="202" y1="202" x2="188" y2="188"/>
+      <line x1="-202" y1="202" x2="-188" y2="188"/>
+    </g>
+
+    <!-- Ordinal points -->
+    <g fill="url(#goldSoft)" opacity="0.9">
+      <g transform="rotate(45) scale(0.68)">
+        <polygon points="0,-320 -52,-44 0,0" fill="#f7dd8f"/>
+        <polygon points="0,-320 52,-44 0,0" fill="#b8842f"/>
+      </g>
+      <g transform="rotate(135) scale(0.68)">
+        <polygon points="0,-320 -52,-44 0,0" fill="#f7dd8f"/>
+        <polygon points="0,-320 52,-44 0,0" fill="#b8842f"/>
+      </g>
+      <g transform="rotate(225) scale(0.68)">
+        <polygon points="0,-320 -52,-44 0,0" fill="#f7dd8f"/>
+        <polygon points="0,-320 52,-44 0,0" fill="#b8842f"/>
+      </g>
+      <g transform="rotate(315) scale(0.68)">
+        <polygon points="0,-320 -52,-44 0,0" fill="#f7dd8f"/>
+        <polygon points="0,-320 52,-44 0,0" fill="#b8842f"/>
+      </g>
+    </g>
+
+    <!-- Cardinal points -->
+    <g>
+      <g transform="rotate(0)">
+        <polygon points="0,-330 -62,-46 0,0" fill="#fbe7a1"/>
+        <polygon points="0,-330 62,-46 0,0" fill="#c9963f"/>
+      </g>
+      <g transform="rotate(90)">
+        <polygon points="0,-330 -62,-46 0,0" fill="#fbe7a1"/>
+        <polygon points="0,-330 62,-46 0,0" fill="#c9963f"/>
+      </g>
+      <g transform="rotate(180)">
+        <polygon points="0,-330 -62,-46 0,0" fill="#fbe7a1"/>
+        <polygon points="0,-330 62,-46 0,0" fill="#c9963f"/>
+      </g>
+      <g transform="rotate(270)">
+        <polygon points="0,-330 -62,-46 0,0" fill="#fbe7a1"/>
+        <polygon points="0,-330 62,-46 0,0" fill="#c9963f"/>
+      </g>
+    </g>
+
+    <circle r="58" fill="#101826" stroke="url(#gold)" stroke-width="10"/>
+    <circle r="17" fill="url(#goldSoft)"/>
+  </g>
+</svg>

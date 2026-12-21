@@ -64,3 +64,6 @@ wheels/
 # Desktop static export and Tauri build artifacts
 frontend/out/
 src-tauri/target/
+
+# Tauri generated schemas
+/src-tauri/gen/schemas
