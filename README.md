@@ -122,6 +122,12 @@ Codebase Cartographer runs as a **single native desktop binary** built with **Ta
 
 Pre-built installers for **macOS** (Apple Silicon & Intel), **Windows**, and **Linux** are published on [GitHub Releases](https://github.com/mahinigam/codebase-cartographer/releases).
 
+> **macOS note:** Release builds are currently unsigned. If macOS says *"is damaged and can't be opened"* after downloading, clear the quarantine attribute once and relaunch:
+>
+> ```bash
+> xattr -cr "/Applications/Codebase Cartographer.app"
+> ```
+
 ### Build from source
 
 Prerequisites:

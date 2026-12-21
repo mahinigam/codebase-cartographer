@@ -28,9 +28,18 @@ Local release builds are written to:
 src-tauri/target/release/bundle/
 ```
 
-On macOS, local builds are unsigned and not notarized. If Gatekeeper blocks the
-first launch, right-click the app and choose **Open**. On Linux, AppImage builds
-need FUSE or can be run with `--appimage-extract-and-run`.
+On macOS, pre-built and local builds are currently unsigned and not notarized.
+If Gatekeeper reports **“Codebase Cartographer is damaged and can’t be opened”**
+(caused by the download quarantine flag on Apple Silicon), clear it once in
+Terminal and launch the app normally:
+
+```bash
+xattr -cr "/Applications/Codebase Cartographer.app"
+```
+
+On Intel Macs, right-click the app and choose **Open** on first launch if
+prompted. On Linux, AppImage builds need FUSE or can be run with
+`--appimage-extract-and-run`.
 
 ### First Scan
 
