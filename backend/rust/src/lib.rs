@@ -6,6 +6,12 @@ pub mod python_parser;
 pub mod resolver;
 pub mod scanner;
 
+// libgit2-sys on Windows calls Advapi32 symbols (security, registry, crypto RNG).
+// Link advapi32 explicitly so `_native.dll` resolves them on MSVC.
+#[cfg(target_os = "windows")]
+#[link(name = "advapi32")]
+extern "C" {}
+
 #[cfg(feature = "python")]
 mod python_bindings {
     use crate::models::{
