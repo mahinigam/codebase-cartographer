@@ -13,4 +13,8 @@ cd ../frontend
 npm run test -- --coverage
 npx tsc --noEmit
 
+echo "Running Desktop Core Tests..."
+cd ..
+cargo test --manifest-path src-tauri/Cargo.toml -p cartographer-desktop-core
+
 echo "All checks passed!"

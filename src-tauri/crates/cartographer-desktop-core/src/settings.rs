@@ -300,8 +300,10 @@ mod tests {
         assert!(!view.has_typesafe_api_key);
         assert!(view.keychain_available);
 
-        let mut config = AiConfig::default();
-        config.gemini_model = "custom-model".to_string();
+        let config = AiConfig {
+            gemini_model: "custom-model".to_string(),
+            ..AiConfig::default()
+        };
         let saved = manager
             .save_settings(
                 config.clone(),

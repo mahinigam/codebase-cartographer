@@ -12,7 +12,23 @@ Run the normal local checks:
 bash ./check.sh
 ```
 
-This runs Rust unit tests, backend pytest with the **90% coverage floor**, Ruff, mypy, frontend Vitest with the **85% coverage target**, and TypeScript checking. It does not start Docker services or make AI-provider requests.
+This runs Rust unit tests, backend pytest with the **90% coverage floor**, Ruff, mypy, frontend Vitest with the **85% coverage target**, TypeScript checking, and the desktop core Cargo tests. It does not start Docker services or make AI-provider requests.
+
+---
+
+## Desktop app checks
+
+```bash
+# Pure-Rust desktop core (no Tauri/webkit needed)
+cargo test --manifest-path src-tauri/Cargo.toml -p cartographer-desktop-core
+cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
+cargo fmt --manifest-path src-tauri/Cargo.toml -p cartographer-desktop -p cartographer-desktop-core -- --check
+
+# Static export used by the Tauri bundle
+(cd frontend && npm run build:desktop)
+```
+
+See [Desktop App](desktop.md) for full build and release instructions.
 
 ---
 
@@ -42,7 +58,7 @@ Port `5183` must be available. The suite intercepts API requests with controlled
 
 ## Continuous Integration
 
-For pushes to `main` and pull requests, GitHub Actions defines three independent jobs: `check`, `integration`, and `e2e`. Their results are reported separately; the service-backed and browser tiers do not slow or add dependencies to the default local gate.
+For pushes to `main` and pull requests, GitHub Actions defines three independent jobs: `check`, `integration`, and `e2e`, plus a separate `desktop` job. Their results are reported separately; the service-backed and browser tiers do not slow or add dependencies to the default local gate. The `desktop` job installs Linux Tauri dependencies, checks desktop formatting and clippy, runs the pure-Rust desktop core tests, and builds the Tauri app in debug mode without bundling. Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds macOS arm64/x64 DMGs, a Windows x64 installer, and a Linux x64 AppImage and uploads them to a draft GitHub Release.
 
 ---
 

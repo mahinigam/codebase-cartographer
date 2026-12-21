@@ -382,14 +382,15 @@ async fn scans_this_repository_offline_and_persists_across_reopen() {
 
     let first = {
         let store = Store::open(&db_path).unwrap();
-        let response =
-            scan_repository(&store, &services, &root_str, false, true, |_, _, _| {})
-                .await
-                .unwrap();
+        let response = scan_repository(&store, &services, &root_str, false, true, |_, _, _| {})
+            .await
+            .unwrap();
         assert!(response.files > 20, "files: {}", response.files);
         assert!(response.symbols > 20, "symbols: {}", response.symbols);
         assert!(response.imports > 5, "imports: {}", response.imports);
-        let search = store.search_files("cartographer", 5, Some(&root_str)).unwrap();
+        let search = store
+            .search_files("cartographer", 5, Some(&root_str))
+            .unwrap();
         assert!(!search.is_empty());
         response
     };

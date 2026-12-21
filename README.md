@@ -195,10 +195,39 @@ and the same value authenticates the backend to Bolt.
 
 ---
 
+## Desktop App (Standalone)
+
+A standalone desktop app is available for macOS, Windows, and Linux. It embeds
+the Rust analysis core, the static Next.js frontend, and a local SQLite graph
+store in a single native binary — **no Docker, Neo4j, Python, or Node.js runtime
+required**.
+
+- **Fully offline**: scanning, dependency graph, risk scoring, Git churn,
+  symbols, search, and impact analysis all work without an API key.
+- **Optional AI**: add your own Gemini and/or TypeSafe (Jev) keys in Settings,
+  stored in the OS keychain. You can also select the Gemini Decision API instead
+  of Jev.
+- **Local-only data**: repositories live in a local SQLite database; removing a
+  repository from the index never touches files on disk.
+
+Download installers from GitHub Releases, or build locally:
+
+```bash
+npm ci
+(cd frontend && npm ci)
+npm run desktop:build
+```
+
+See [Desktop App](docs/desktop.md) for installation, AI configuration, data
+locations, security model, development workflow, and release details.
+
+---
+
 ## Documentation
 
 | Guide | What it covers |
 |---|---|
+| [Desktop App](docs/desktop.md) | Standalone Tauri v2 app: installation, offline behavior, AI settings/keychain, local data, security model, development, and release workflow |
 | [Architecture](docs/architecture.md) | System overview, Neo4j schema & indexes, scan/query/impact pipelines, frontend state, API security, and configuration reference |
 | [Analysis, Risk Engine & AI](docs/analysis-and-ai.md) | Repository mapping, Rust Tree-sitter static analysis, dependency resolution, structural risk scoring, Two-Tier AI (Jev + Gemini/Ollama), incremental scanning, Git churn, and semantic retrieval |
 | [Workspace & Investigation Workflows](docs/workspace-and-workflows.md) | Repository Explorer, Graph Canvas, Inspector, Command Palette (`Cmd+K`), Ask Cartographer, impact analysis, and an example 9-step investigation session |
@@ -220,8 +249,9 @@ Key implementation entry points:
 | Layer | Technology |
 |---|---|
 | **Frontend** | Next.js 16 · React 19 · TypeScript |
+| **Desktop** | Tauri v2 · Rust · embedded SQLite (`cartographer-desktop-core`) |
 | **Backend** | FastAPI · Python 3.11+ · `uv` · native Rust extension through PyO3 |
-| **Graph Database** | Neo4j 5 Community Edition |
+| **Graph Database** | Neo4j 5 Community Edition (web stack) · SQLite (desktop app) |
 | **Source Analysis** | Native Rust · Tree-sitter Python, JavaScript, and TypeScript grammars |
 | **Git Analysis** | Native Rust · `git2` |
 | **Structured AI** | TypeSafe AI / Jev |
@@ -308,6 +338,7 @@ codebase-cartographer/
 │   ├── analysis-and-ai.md
 │   ├── architecture.md
 │   ├── design-philosophy.md
+│   ├── desktop.md
 │   ├── development-and-testing.md
 │   ├── security-and-deployment.md
 │   └── workspace-and-workflows.md
@@ -320,11 +351,23 @@ codebase-cartographer/
 ├── docker-compose.integration.yml
 ├── docker-compose.yml
 ├── check.sh
+├── package.json                     # Tauri CLI scripts (desktop dev/build/icons)
 ├── .env.example
+│
+├── src-tauri/                       # Tauri v2 desktop shell + pure-Rust core crate
+│   ├── Cargo.toml
+│   ├── tauri.conf.json
+│   ├── capabilities/
+│   ├── icons/
+│   ├── src/
+│   └── crates/cartographer-desktop-core/
+│       ├── src/
+│       └── tests/
 │
 ├── .github/
 │   └── workflows/
-│       └── ci.yml
+│       ├── ci.yml
+│       └── release.yml              # v* tag desktop release builds
 │
 └── LICENSE
 ```

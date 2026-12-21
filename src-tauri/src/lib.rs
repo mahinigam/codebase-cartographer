@@ -338,7 +338,7 @@ async fn test_connection(
 }
 
 #[tauri::command]
-fn pick_folder(app: AppHandle) -> Option<String> {
+async fn pick_folder(app: AppHandle) -> Option<String> {
     app.dialog()
         .file()
         .blocking_pick_folder()
