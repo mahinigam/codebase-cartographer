@@ -278,7 +278,7 @@ impl Store {
         let conn = self.connect()?;
         let mut stmt = conn.prepare(
             "SELECT path, language, loc, complexity, churn_count, load_bearing_score, \
-                    architectural_role, semantic_risk_score, is_test_file \
+                    architectural_role, semantic_risk_score, is_test_file, content_hash \
              FROM files WHERE (?1 IS NULL OR repo_path = ?1) ORDER BY path ASC",
         )?;
         let rows = stmt.query_map(params![repo_path], |row| {
@@ -292,6 +292,7 @@ impl Store {
                 architectural_role: row.get(6)?,
                 semantic_risk_score: row.get(7)?,
                 is_test_file: row.get::<_, i64>(8)? != 0,
+                content_hash: row.get(9)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)

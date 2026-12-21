@@ -156,6 +156,8 @@ pub struct LoadBearingFile {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct FileSummaryRow {
     pub path: String,
+    #[serde(skip)]
+    pub content_hash: Option<String>,
     pub language: String,
     pub loc: i64,
     pub complexity: i64,
