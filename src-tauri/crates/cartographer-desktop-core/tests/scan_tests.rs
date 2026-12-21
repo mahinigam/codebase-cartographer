@@ -362,3 +362,60 @@ async fn scan_with_fake_ai_enriches_and_summarizes_end_to_end() {
     assert!(stages.contains(&"summarizing".to_string()));
     assert_eq!(stages.last().map(String::as_str), Some("done"));
 }
+
+#[tokio::test]
+async fn scans_this_repository_offline_and_persists_across_reopen() {
+    let repo_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .unwrap()
+        .to_path_buf();
+    assert!(repo_root.join("backend").is_dir());
+    assert!(repo_root.join("frontend").is_dir());
+    let root_str = dunce::canonicalize(&repo_root)
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("real.db");
+    let services = AiServices::from_config(offline_config(), SecretKeys::default());
+
+    let first = {
+        let store = Store::open(&db_path).unwrap();
+        let response =
+            scan_repository(&store, &services, &root_str, false, true, |_, _, _| {})
+                .await
+                .unwrap();
+        assert!(response.files > 20, "files: {}", response.files);
+        assert!(response.symbols > 20, "symbols: {}", response.symbols);
+        assert!(response.imports > 5, "imports: {}", response.imports);
+        let search = store.search_files("cartographer", 5, Some(&root_str)).unwrap();
+        assert!(!search.is_empty());
+        response
+    };
+
+    // A fresh process/store handle sees the persisted graph.
+    let store = Store::open(&db_path).unwrap();
+    let repos = store.repositories().unwrap();
+    assert_eq!(repos.len(), 1);
+    assert_eq!(repos[0].root_path, root_str);
+    assert_eq!(repos[0].files, first.files as i64);
+    let overview = store.overview(Some(&root_str)).unwrap();
+    assert_eq!(overview.files, first.files as i64);
+    // Persisted symbols are keyed by (repo_path, id); minified build artifacts
+    // in this workspace can emit colliding ids that the store de-duplicates.
+    assert!(overview.symbols > 0);
+    assert!(overview.symbols <= first.symbols as i64);
+    let graph = store.graph_slice(50, 100, Some(&root_str), None).unwrap();
+    assert!(!graph.nodes.is_empty());
+    assert!(graph.total_files as usize >= first.files.min(50));
+
+    let second = scan_repository(&store, &services, &root_str, false, true, |_, _, _| {})
+        .await
+        .unwrap();
+    assert_eq!(second.files, first.files);
+    assert_eq!(store.repositories().unwrap().len(), 1);
+
+    assert!(store.delete_repository(&root_str).unwrap());
+    assert!(store.repositories().unwrap().is_empty());
+}
