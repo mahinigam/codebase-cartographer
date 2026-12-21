@@ -58,7 +58,7 @@ Port `5183` must be available. The suite intercepts API requests with controlled
 
 ## Continuous Integration
 
-For pushes to `main` and pull requests, GitHub Actions defines three independent jobs: `check`, `integration`, and `e2e`, plus a separate `desktop` job. Their results are reported separately; the service-backed and browser tiers do not slow or add dependencies to the default local gate. The `desktop` job installs Linux Tauri dependencies, checks desktop formatting and clippy, runs the pure-Rust desktop core tests, and builds the Tauri app in debug mode without bundling. Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds macOS arm64/x64 DMGs, a Windows x64 installer, and a Linux x64 AppImage and uploads them to a draft GitHub Release.
+For pushes to `main` and pull requests, GitHub Actions defines four independent jobs: `check`, `desktop`, `integration`, and `e2e`. Their results are reported separately; the service-backed and browser tiers do not slow or add dependencies to the default local gate. The `check` job also installs `libdbus-1-dev` and `pkg-config` because `check.sh` runs the pure-Rust desktop core tests. The `desktop` job installs Linux Tauri dependencies (including `libdbus-1-dev` and `pkg-config`), checks desktop formatting and clippy, runs the pure-Rust desktop core tests, and builds the Tauri app in debug mode without bundling. Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds macOS arm64/x64 DMGs, Windows x64 `.msi`/`.exe` installers, and Linux x64 `.deb`/`.rpm`/`.AppImage` bundles and uploads them to a draft GitHub Release.
 
 ---
 

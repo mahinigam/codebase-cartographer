@@ -1,19 +1,19 @@
 # Codebase Cartographer Wiki
 
 [![CI](https://github.com/mahinigam/codebase-cartographer/actions/workflows/ci.yml/badge.svg)](https://github.com/mahinigam/codebase-cartographer/actions/workflows/ci.yml)
-![Stack](https://img.shields.io/badge/Stack-Next.js%2016%20%7C%20FastAPI%20%7C%20Rust%20%7C%20Neo4j%205-black?style=flat-square)
 ![Desktop](https://img.shields.io/badge/Desktop-Tauri%20v2%20%7C%20Rust%20%7C%20SQLite-black?style=flat-square)
+![Web Stack](https://img.shields.io/badge/Web%20Stack-Next.js%2016%20%7C%20FastAPI%20%7C%20Neo4j%205-black?style=flat-square)
 ![License](https://img.shields.io/github/license/mahinigam/codebase-cartographer?style=flat-square)
 
 > **Structural forensics and code-intelligence infrastructure.**  
-> Evidence-first repository mapping: deterministic Rust static analysis + graph traversal + Two-Tier AI enrichment — available as a web stack and as a standalone desktop app.
+> Evidence-first repository mapping: deterministic Rust static analysis + graph traversal + Two-Tier AI enrichment — led by the **standalone Tauri v2 desktop app** (with an optional Docker/Neo4j web stack).
 
 ## Two Runtimes
 
 | Runtime | Frontend | Orchestration | Graph Store | Install |
 |---|---|---|---|---|
-| **Web stack** | Next.js 16 → FastAPI | Python + PyO3 Rust extension | Neo4j 5 | Docker Compose (below) |
-| **Desktop app** | Tauri v2 + static Next.js export | Pure-Rust `cartographer-desktop-core` | Embedded SQLite | macOS DMG · Windows installer · Linux AppImage |
+| **Desktop app (primary)** | Tauri v2 + static Next.js export | Pure-Rust `cartographer-desktop-core` | Embedded SQLite | macOS DMG · Windows `.exe`/`.msi` · Linux `.deb`/`.rpm`/`.AppImage` |
+| **Web stack (optional)** | Next.js 16 → FastAPI | Python + PyO3 Rust extension | Neo4j 5 | Docker Compose |
 
 The desktop app requires **no Docker, Neo4j, Python, or Node.js**, works fully offline (scanning, risk scoring, graph, search, impact), and stores API keys in the OS keychain. See [`docs/desktop.md`](https://github.com/mahinigam/codebase-cartographer/blob/main/docs/desktop.md).
 
@@ -31,15 +31,14 @@ flowchart TB
         ASK["AskPanel &\nCommandPalette (Cmd+K)"]
     end
 
-    subgraph API["Backend · FastAPI (Python 3.11+)"]
+    subgraph Desktop["Desktop Shell · Tauri v2 (Primary)"]
         direction LR
-        R["12 /api Routes\n(Auth + Rate Limiter)"]
-        ORC["Orchestration &\nAnalysis Service"]
-        JEV["JevClient\n(10 TypeSafe Bonds)"]
-        LLM["LLMClient\n(Gemini -> Ollama -> Fallback)"]
+        IPC["Tauri IPC Commands\n(Zero HTTP Ports)"]
+        KC["OS Keychain\n(keyring)"]
+        SCORE["cartographer-desktop-core\n(Risk · AI · Orchestration)"]
     end
 
-    subgraph Core["Native Core · Rust (PyO3 + Rayon)"]
+    subgraph Core["Native Core · Rust (cartographer_core)"]
         direction LR
         DISC["discovery.rs\n(ignore + symlink guard)"]
         PARSE["python_parser.rs &\njs_parser.rs (Tree-sitter)"]
@@ -47,21 +46,22 @@ flowchart TB
         RES["resolver.rs & scanner.rs\n(Imports + Risk Score)"]
     end
 
-    subgraph Graph["Persistence · Neo4j 5"]
+    subgraph Store["Local Storage · Embedded SQLite"]
         direction LR
-        KG[("Property Graph\nRepository · File · Symbol\nExternalDependency")]
-        VEC[("Vector Index\nsummary_embedding\n(Cosine · 768d)")]
+        DB[("cartographer.db\nRepositories · Files · Symbols\nImports · ExternalDeps")]
+        EMB[("Packed f32 Embeddings\n(In-memory Cosine)")]
     end
 
-    Client -->|"REST /api/*"| R
-    R --> ORC
-    ORC -->|"GIL released"| Core
+    Client -->|"Tauri invoke()"| IPC
+    IPC --> SCORE
+    SCORE --> KC
+    SCORE --> Core
     DISC --> PARSE --> RES
     GIT --> RES
-    ORC --> JEV
-    ORC --> LLM
-    ORC --> Graph
+    SCORE --> Store
 ```
+
+*(For the optional Docker/FastAPI/Neo4j web stack diagram, see [Architecture Atlas](Architecture-Atlas).)*
 
 ---
 

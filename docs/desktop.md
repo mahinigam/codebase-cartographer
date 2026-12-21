@@ -194,7 +194,8 @@ Ollama remains available as a local fallback provider in the configuration
   - Ubuntu/Debian:
     ```bash
     sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
-      libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf \
+      libdbus-1-dev pkg-config
     ```
 
 ### Install
@@ -323,11 +324,11 @@ first client render match without hydration errors.
   x64 DMGs, a Windows x64 installer, and a Linux x64 AppImage, then uploads the
   artifacts to a draft GitHub Release via `tauri-apps/tauri-action`.
 
-### Known limitations (v0.1)
+### Known limitations (v1.0)
 
 - Auto-update is deferred to v1.1; there is no updater plugin or signing
   configuration yet.
-- macOS builds are unsigned/notarized only if you add signing secrets to the
+- macOS builds are signed/notarized only if you add signing secrets to the
   release workflow.
 - The desktop app does not include the Docker/Neo4j workflow or a Python
   runtime; it is a standalone local store and scanner.
