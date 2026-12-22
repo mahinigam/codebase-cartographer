@@ -741,11 +741,8 @@ async fn test_connection_verifies_ollama_when_selected() {
         decision_provider: DecisionProviderSetting::None,
         ..AiConfig::default()
     };
-    let result = cartographer_desktop_core::ai::test_ai_connection(
-        config,
-        SecretKeys::default(),
-    )
-    .await;
+    let result =
+        cartographer_desktop_core::ai::test_ai_connection(config, SecretKeys::default()).await;
     assert!(result.ok, "{}", result.message);
     assert_eq!(result.models, vec!["qwen2.5-coder:7b"]);
 }
@@ -777,11 +774,8 @@ async fn test_connection_skips_gemini_when_ollama_or_none_selected() {
         decision_provider: DecisionProviderSetting::None,
         ..AiConfig::default()
     };
-    let result = cartographer_desktop_core::ai::test_ai_connection(
-        ollama_config,
-        keys.clone(),
-    )
-    .await;
+    let result =
+        cartographer_desktop_core::ai::test_ai_connection(ollama_config, keys.clone()).await;
     assert!(result.ok, "{}", result.message);
     assert_eq!(result.models, vec!["qwen2.5-coder:7b"]);
 
@@ -811,11 +805,8 @@ async fn test_connection_reports_ollama_failure() {
         decision_provider: DecisionProviderSetting::None,
         ..AiConfig::default()
     };
-    let result = cartographer_desktop_core::ai::test_ai_connection(
-        config,
-        SecretKeys::default(),
-    )
-    .await;
+    let result =
+        cartographer_desktop_core::ai::test_ai_connection(config, SecretKeys::default()).await;
     assert!(!result.ok);
     assert!(result.message.contains("Ollama text model failed"));
     assert!(result.models.is_empty());
