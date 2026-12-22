@@ -167,8 +167,8 @@ def test_readme_documents_test_tiers() -> None:
         assert command in testing_doc
     assert "opt-in" in testing_doc
     assert "providers are mocked" in testing_doc
-    assert "three independent jobs" in testing_doc
-    for job in ("`check`", "`integration`", "`e2e`"):
+    assert "four independent jobs" in testing_doc
+    for job in ("`check`", "`desktop`", "`integration`", "`e2e`"):
         assert job in testing_doc
     assert "never runs in ci" in testing_doc
 
