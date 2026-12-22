@@ -724,3 +724,99 @@ async fn test_connection_reports_provider_failure() {
     assert!(result.message.contains("Jev decision model failed"));
     assert!(result.models.is_empty());
 }
+
+#[tokio::test]
+async fn test_connection_verifies_ollama_when_selected() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/generate"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "response": "OK"
+        })))
+        .mount(&server)
+        .await;
+    let config = AiConfig {
+        llm_provider: "ollama".to_string(),
+        ollama_base_url: server.uri(),
+        decision_provider: DecisionProviderSetting::None,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        config,
+        SecretKeys::default(),
+    )
+    .await;
+    assert!(result.ok, "{}", result.message);
+    assert_eq!(result.models, vec!["qwen2.5-coder:7b"]);
+}
+
+#[tokio::test]
+async fn test_connection_skips_gemini_when_ollama_or_none_selected() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/generate"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "response": "OK"
+        })))
+        .mount(&server)
+        .await;
+    // Gemini endpoint returns 500 — must NOT be called when llm_provider is ollama or none.
+    Mock::given(method("POST"))
+        .and(path("/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+        .respond_with(ResponseTemplate::new(500).set_body_string("should not be called"))
+        .expect(0)
+        .mount(&server)
+        .await;
+
+    let keys = SecretKeys::new(Some("stale-gem-key".to_string()), None);
+
+    let ollama_config = AiConfig {
+        llm_provider: "ollama".to_string(),
+        ollama_base_url: server.uri(),
+        gemini_base_url: server.uri(),
+        decision_provider: DecisionProviderSetting::None,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        ollama_config,
+        keys.clone(),
+    )
+    .await;
+    assert!(result.ok, "{}", result.message);
+    assert_eq!(result.models, vec!["qwen2.5-coder:7b"]);
+
+    let none_config = AiConfig {
+        llm_provider: "none".to_string(),
+        gemini_base_url: server.uri(),
+        decision_provider: DecisionProviderSetting::None,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(none_config, keys).await;
+    assert!(!result.ok);
+    assert!(result.message.contains("No AI providers configured"));
+    assert!(result.message.contains("Ollama"));
+}
+
+#[tokio::test]
+async fn test_connection_reports_ollama_failure() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/generate"))
+        .respond_with(ResponseTemplate::new(500).set_body_string("boom"))
+        .mount(&server)
+        .await;
+    let config = AiConfig {
+        llm_provider: "ollama".to_string(),
+        ollama_base_url: server.uri(),
+        decision_provider: DecisionProviderSetting::None,
+        ..AiConfig::default()
+    };
+    let result = cartographer_desktop_core::ai::test_ai_connection(
+        config,
+        SecretKeys::default(),
+    )
+    .await;
+    assert!(!result.ok);
+    assert!(result.message.contains("Ollama text model failed"));
+    assert!(result.models.is_empty());
+}

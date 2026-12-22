@@ -339,9 +339,13 @@ async fn test_connection(
 
 #[tauri::command]
 async fn pick_folder(app: AppHandle) -> Option<String> {
-    app.dialog()
-        .file()
-        .blocking_pick_folder()
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().pick_folder(move |file_path| {
+        let _ = tx.send(file_path);
+    });
+    rx.await
+        .ok()
+        .flatten()
         .and_then(|file_path| file_path.simplified().into_path().ok())
         .map(|path| path.to_string_lossy().into_owned())
 }

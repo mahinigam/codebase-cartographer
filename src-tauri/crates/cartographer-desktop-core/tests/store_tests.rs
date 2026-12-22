@@ -317,7 +317,12 @@ fn impact_traverses_transitive_dependents_with_depth_cap_and_cycles() {
         .impact_for_file("src/lib/c.ts", 3, Some("/repo/demo"))
         .unwrap();
     assert_eq!(impact.target, "src/lib/c.ts");
+    assert_eq!(impact.repo_path.as_deref(), Some("/repo/demo"));
     assert_eq!(impact.direct_dependents, vec!["src/b.ts"]);
+
+    let inferred = store.impact_for_file("src/lib/c.ts", 3, None).unwrap();
+    assert_eq!(inferred.repo_path.as_deref(), Some("/repo/demo"));
+    assert_eq!(inferred.direct_dependents, vec!["src/b.ts"]);
     let transitive: Vec<(String, i64)> = impact
         .transitive_dependents
         .iter()

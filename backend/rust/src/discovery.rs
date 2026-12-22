@@ -87,8 +87,13 @@ pub fn discover_source_files(root: &Path) -> Vec<DiscoveredFile> {
             continue;
         }
         let path = entry.path();
-        // Check if any component is in IGNORED_DIRS (mirrors discovery.py)
-        if path.components().any(|c| {
+        let Ok(rel) = path.strip_prefix(root) else {
+            continue;
+        };
+        // Check if any relative component is in IGNORED_DIRS (mirrors discovery.py)
+        // Checking `rel` instead of `path` avoids skipping repos located inside
+        // an ancestor directory named e.g. `build`, `dist`, or `coverage`.
+        if rel.components().any(|c| {
             c.as_os_str()
                 .to_str()
                 .is_some_and(is_ignored_dir_name)
@@ -105,9 +110,6 @@ pub fn discover_source_files(root: &Path) -> Vec<DiscoveredFile> {
         if escapes_root(path, &root_canonical) {
             continue;
         }
-        let Ok(rel) = path.strip_prefix(root) else {
-            continue;
-        };
         let rel_posix = rel
             .components()
             .map(|c| c.as_os_str().to_string_lossy())
@@ -209,5 +211,21 @@ mod tests {
         fs::write(root.join("uni.py"), "🚀✨🔥alpha").unwrap();
         assert_eq!(safe_snippet(&root, "uni.py", 3), "🚀✨🔥");
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn discovers_files_when_repo_lives_inside_ignored_ancestor_dir() {
+        let base = temp_dir("ancestor");
+        let root = base.join("build").join("my-repo");
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::create_dir_all(root.join("build")).unwrap();
+        fs::write(root.join("src/main.rs"), "fn main() {}\n").unwrap();
+        fs::write(root.join("src/app.py"), "x = 1\n").unwrap();
+        fs::write(root.join("build/gen.py"), "ignored\n").unwrap();
+
+        let found = discover_source_files(&root);
+        let rels: Vec<&str> = found.iter().map(|f| f.rel_path.as_str()).collect();
+        assert_eq!(rels, vec!["src/app.py"]);
+        let _ = fs::remove_dir_all(&base);
     }
 }

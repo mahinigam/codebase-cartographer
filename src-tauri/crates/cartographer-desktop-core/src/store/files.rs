@@ -414,7 +414,7 @@ impl Store {
 
         let mut direct = Vec::new();
         let mut transitive = Vec::new();
-        if let Some(repo) = target_repo {
+        if let Some(repo) = &target_repo {
             let mut stmt = conn.prepare(
                 "SELECT DISTINCT source_path FROM imports \
                  WHERE repo_path = ?1 AND target_path = ?2 ORDER BY source_path ASC",
@@ -454,7 +454,7 @@ impl Store {
 
         Ok(ImpactResult {
             target: path.to_string(),
-            repo_path: repo_path.map(|value| value.to_string()),
+            repo_path: target_repo,
             direct_dependents: direct,
             transitive_dependents: transitive,
             refactor_safety: None,

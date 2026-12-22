@@ -133,6 +133,9 @@ pub fn resolve_imports(files: &[IndexedFile], imports: &mut [IndexedImport]) {
     let js_modules = js_module_index(&file_paths);
 
     for edge in imports.iter_mut() {
+        // Always reset before re-resolving so deleted/renamed non-relative
+        // targets do not keep stale target_path values across incremental scans.
+        edge.target_path = None;
         if edge.target.starts_with("./") || edge.target.starts_with("../") {
             edge.target_path = resolve_relative_module(&edge.source_path, &edge.target, &js_modules);
         } else if edge.target.starts_with('.') {
@@ -246,5 +249,18 @@ mod tests {
         assert!(files[1].load_bearing_score > files[0].load_bearing_score);
         // 0.45 * 0.3 * 100 = 13.5 + 0.25 * 0.1 * 100 = 2.5 => 16.0
         assert_eq!(files[0].load_bearing_score, 16.0);
+    }
+
+    #[test]
+    fn clears_stale_target_path_when_non_relative_target_is_removed() {
+        let files = vec![mk_file("app/main.py", 40, 2, 1)];
+        let mut imports = vec![IndexedImport {
+            source_path: "app/main.py".to_string(),
+            target: "app.deleted_mod".to_string(),
+            target_path: Some("app/deleted_mod.py".to_string()),
+            line_number: Some(1),
+        }];
+        resolve_imports(&files, &mut imports);
+        assert_eq!(imports[0].target_path, None);
     }
 }

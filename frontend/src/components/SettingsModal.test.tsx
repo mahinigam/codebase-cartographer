@@ -258,4 +258,42 @@ describe("SettingsModal", () => {
     expect((screen.getByRole("button", { name: "Save settings" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Test connection" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("cancels pending key clear when the user types a replacement key", async () => {
+    vi.mocked(api.getSettings).mockResolvedValue(
+      makeSettings({ has_gemini_api_key: true, has_typesafe_api_key: true })
+    );
+    vi.mocked(api.saveSettings).mockResolvedValue(
+      makeSettings({ has_gemini_api_key: true, has_typesafe_api_key: true })
+    );
+    render(<SettingsModal open onClose={vi.fn()} />);
+    await screen.findByText("Gemini key saved");
+
+    const clearButtons = screen.getAllByRole("button", { name: "Clear saved key" });
+    fireEvent.click(clearButtons[0]);
+    fireEvent.click(clearButtons[1]);
+    expect(screen.getByText("Gemini key will be cleared on save")).toBeTruthy();
+    expect(screen.getByText("TypeSafe key will be cleared on save")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Gemini API key"), {
+      target: { value: "new-gem-key" },
+    });
+    fireEvent.change(screen.getByLabelText("TypeSafe API key"), {
+      target: { value: "new-ts-key" },
+    });
+    expect(screen.getByText("Gemini key saved")).toBeTruthy();
+    expect(screen.getByText("TypeSafe key saved")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          geminiApiKey: "new-gem-key",
+          typesafeApiKey: "new-ts-key",
+          clearGeminiApiKey: false,
+          clearTypesafeApiKey: false,
+        })
+      )
+    );
+  });
 });

@@ -1,5 +1,6 @@
 use super::config::{AiConfig, SecretKeys};
 use super::gemini::GeminiClient;
+use super::ollama::OllamaClient;
 use super::services::AiServices;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -31,19 +32,38 @@ pub async fn test_ai_connection(config: AiConfig, keys: SecretKeys) -> TestConne
     let mut problems: Vec<String> = Vec::new();
     let mut attempted = 0usize;
 
-    if let Some(key) = keys.gemini_api_key.as_deref() {
-        attempted += 1;
-        let client = GeminiClient::new(&config, key);
-        match tokio::time::timeout(
-            Duration::from_secs(10),
-            client.complete("Reply with the single word OK."),
-        )
-        .await
-        {
-            Ok(Ok(_)) => models.push(config.gemini_model.clone()),
-            Ok(Err(error)) => problems.push(format!("Gemini text model failed: {error}")),
-            Err(_) => problems.push("Gemini text model timed out.".to_string()),
+    match config.llm_provider.as_str() {
+        "gemini" => {
+            if let Some(key) = keys.gemini_api_key.as_deref() {
+                attempted += 1;
+                let client = GeminiClient::new(&config, key);
+                match tokio::time::timeout(
+                    Duration::from_secs(10),
+                    client.complete("Reply with the single word OK."),
+                )
+                .await
+                {
+                    Ok(Ok(_)) => models.push(config.gemini_model.clone()),
+                    Ok(Err(error)) => problems.push(format!("Gemini text model failed: {error}")),
+                    Err(_) => problems.push("Gemini text model timed out.".to_string()),
+                }
+            }
         }
+        "ollama" => {
+            attempted += 1;
+            let client = OllamaClient::new(&config);
+            match tokio::time::timeout(
+                Duration::from_secs(10),
+                client.complete("Reply with the single word OK."),
+            )
+            .await
+            {
+                Ok(Ok(_)) => models.push(config.ollama_model.clone()),
+                Ok(Err(error)) => problems.push(format!("Ollama text model failed: {error}")),
+                Err(_) => problems.push("Ollama text model timed out.".to_string()),
+            }
+        }
+        _ => {}
     }
 
     let services = AiServices::from_config(config.clone(), keys.clone());
@@ -93,7 +113,7 @@ pub async fn test_ai_connection(config: AiConfig, keys: SecretKeys) -> TestConne
 
     if attempted == 0 {
         return failure(
-            "No AI providers configured. Add a Gemini or TypeSafe API key to test; the app still works offline.",
+            "No AI providers configured. Add a Gemini or TypeSafe API key, or switch the LLM provider to Ollama, to test; the app still works offline.",
         );
     }
 

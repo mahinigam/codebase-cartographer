@@ -187,7 +187,11 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: Props) {
                     aria-label="Gemini API key"
                     autoComplete="off"
                     value={geminiKey}
-                    onChange={(event) => setGeminiKey(event.target.value)}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setGeminiKey(next);
+                      if (next.trim()) setClearGemini(false);
+                    }}
                     placeholder={
                       geminiSaved
                         ? "Saved in keychain — leave blank to keep"
@@ -276,7 +280,11 @@ export function SettingsModal({ open, onClose, onSaved, onToast }: Props) {
                     aria-label="TypeSafe API key"
                     autoComplete="off"
                     value={typesafeKey}
-                    onChange={(event) => setTypesafeKey(event.target.value)}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setTypesafeKey(next);
+                      if (next.trim()) setClearTypesafe(false);
+                    }}
                     placeholder={
                       typesafeSaved
                         ? "Saved in keychain — leave blank to keep"

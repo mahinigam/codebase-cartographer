@@ -489,7 +489,7 @@ dependencies = [
 
 [[package]]
 name = "cartographer-desktop"
-version = "0.1.0"
+version = "1.0.1"
 dependencies = [
  "cartographer-desktop-core",
  "env_logger",
@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "cartographer-desktop-core"
-version = "0.1.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "cartographer_core",

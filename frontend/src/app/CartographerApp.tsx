@@ -135,6 +135,17 @@ export default function CartographerApp({ defaultRepoPath }: Props) {
     }
   }
 
+  const clearRepoViewState = useCallback(() => {
+    setSelectedFile(null);
+    setFileDetail(null);
+    setImpactMode(false);
+    setImpactData(null);
+    setQuestion("");
+    setAnswer("");
+    setSemanticMatches([]);
+    setPathPrefix(null);
+  }, []);
+
   async function refresh(repoScope?: string) {
     const repoData = await getRepositories();
     setRepositories(repoData.repositories);
@@ -149,10 +160,7 @@ export default function CartographerApp({ defaultRepoPath }: Props) {
     ) {
       setActiveRepoPath("");
       setRepoPath("");
-      setSelectedFile(null);
-      setFileDetail(null);
-      setImpactMode(false);
-      setImpactData(null);
+      clearRepoViewState();
       addToast(
         `Repository "${resolvedScope}" is no longer indexed. Scan it again or choose another folder.`,
         "info"
@@ -194,6 +202,9 @@ export default function CartographerApp({ defaultRepoPath }: Props) {
       // Store the repo name from the scan result so the topbar can use it immediately
       setScanRepoName(result.repository || path.split("/").filter(Boolean).pop() || "Repository");
       // Fetch all data BEFORE transitioning to workspace view
+      if (result.root_path !== activeRepoPath) {
+        clearRepoViewState();
+      }
       await refresh(result.root_path);
       // NOW set active path — this triggers the transition from EmptyWorkspace to workspace
       setActiveRepoPath(result.root_path);
@@ -215,9 +226,7 @@ export default function CartographerApp({ defaultRepoPath }: Props) {
   async function handleRepoChange(path: string) {
     setActiveRepoPath(path);
     setRepoPath(path);
-    setSelectedFile(null);
-    setFileDetail(null);
-    setImpactMode(false);
+    clearRepoViewState();
     setStatus(`Viewing ${path}`);
     try {
       await refresh(path);
@@ -289,10 +298,7 @@ export default function CartographerApp({ defaultRepoPath }: Props) {
       if (activeRepoPath === confirmDeletePath) {
         setActiveRepoPath("");
         setRepoPath("");
-        setSelectedFile(null);
-        setFileDetail(null);
-        setImpactMode(false);
-        setImpactData(null);
+        clearRepoViewState();
       }
       setConfirmDeletePath(null);
       const repoData = await getRepositories();
@@ -458,6 +464,7 @@ export default function CartographerApp({ defaultRepoPath }: Props) {
             onHome={() => {
               setActiveRepoPath("");
               setRepoPath("");
+              clearRepoViewState();
             }}
           />
 

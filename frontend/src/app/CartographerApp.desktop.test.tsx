@@ -61,6 +61,12 @@ vi.mock("../components/RepositoryExplorer", () => ({
       <button data-testid="repo-change" onClick={() => props.onRepoChange("/missing")}>
         change
       </button>
+      <button data-testid="repo-change-second" onClick={() => props.onRepoChange("/test/repo-2")}>
+        change-second
+      </button>
+      <button data-testid="explorer-select-file" onClick={() => props.onSelectFile("src/app.ts")}>
+        select-file
+      </button>
       <button data-testid="rescan" onClick={props.onRescan}>
         rescan
       </button>
@@ -84,11 +90,29 @@ vi.mock("../components/RepositoryExplorer", () => ({
   ),
 }));
 vi.mock("../components/GraphPanel", () => ({ GraphPanel: () => <div /> }));
-vi.mock("../components/Inspector", () => ({ Inspector: () => <div /> }));
-vi.mock("../components/AskPanel", () => ({ AskPanel: () => <div /> }));
+vi.mock("../components/Inspector", () => ({
+  Inspector: (props: any) => (
+    <div data-testid="inspector">
+      <span data-testid="inspector-file">{props.file?.path}</span>
+    </div>
+  ),
+}));
+vi.mock("../components/AskPanel", () => ({
+  AskPanel: (props: any) => (
+    <div data-testid="ask-panel">
+      <span data-testid="ask-answer">{props.answer}</span>
+    </div>
+  ),
+}));
 vi.mock("../components/CommandPalette", () => ({
   CommandPalette: (props: any) =>
-    props.isOpen ? <div data-testid="palette-open" /> : null,
+    props.isOpen ? (
+      <div data-testid="palette-open">
+        <button data-testid="palette-ask" onClick={() => props.onAsk("risk?")}>
+          ask
+        </button>
+      </div>
+    ) : null,
 }));
 vi.mock("../components/SettingsModal", () => ({
   SettingsModal: (props: any) =>
@@ -404,5 +428,35 @@ describe("CartographerApp desktop mode", () => {
 
     fireEvent.click(screen.getByTestId("explorer-reveal"));
     expect(await screen.findByText("Unable to reveal folder")).toBeTruthy();
+  });
+
+  it("clears stale inspector and ask state when switching repositories", async () => {
+    mockWorkspaceData([
+      { name: "repo", root_path: "/test/repo", files: 1 },
+      { name: "repo-2", root_path: "/test/repo-2", files: 1 },
+    ]);
+    vi.mocked(api.getFileDetail).mockResolvedValue({ path: "src/app.ts" } as any);
+    vi.mocked(api.askQuestion).mockResolvedValue({
+      answer: "Old repo answer",
+      semantic_matches: [],
+    } as any);
+    render(<CartographerApp defaultRepoPath="/test/repo" />);
+    await screen.findByTestId("topbar");
+
+    fireEvent.click(screen.getByTestId("explorer-select-file"));
+    expect(await screen.findByTestId("inspector-file")).toHaveProperty(
+      "textContent",
+      "src/app.ts"
+    );
+
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    fireEvent.click(screen.getByTestId("palette-ask"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ask-answer").textContent).toBe("Old repo answer")
+    );
+
+    fireEvent.click(screen.getByTestId("repo-change-second"));
+    await waitFor(() => expect(screen.queryByTestId("inspector")).toBeNull());
+    expect(screen.getByTestId("ask-answer").textContent).toBe("");
   });
 });
